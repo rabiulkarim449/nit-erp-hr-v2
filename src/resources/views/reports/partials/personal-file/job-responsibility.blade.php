@@ -50,7 +50,6 @@
 </style>
 
 <div class="job-resp-header">
-    @if(report_logo_url())<img src="{{ report_logo_url() }}" alt="Logo" style="display:block;height:50px;max-width:160px;object-fit:contain;margin:0 auto 4px;">@endif
     <h3 style="margin:0;">{{ $companyName }}</h3>
     <div>{{ $companyAddress }}</div>
     <div class="job-resp-title" style="margin-top:8px;">
@@ -69,12 +68,8 @@
         <td>{{ $employeeId }}</td>
     </tr>
     <tr>
-        @if(hr_hide_section_line())
-        <th></th><td></td>
-        @else
         <th>{{ $t('সেকশন', 'Section') }}</th>
         <td>{{ $section }}</td>
-        @endif
         <th colspan="2">{{ $t('যার অধীনে নিয়োজিত থাকবেন', 'Reporting Supervisor') }}</th>
         <td colspan="2">{{ $designationAttibute->report_to }}</td>
     </tr>

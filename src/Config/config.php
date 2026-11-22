@@ -7,7 +7,6 @@ use ME\Hr\Models\HrFloorLine as FloorLine;
 use ME\Hr\Models\HrBonusTitle as BonusTitle;
 use ME\Hr\Models\HrClassification as Classification;
 use ME\Hr\Models\HrAssetCategory;
-use ME\Hr\Models\HrAssetLocation;
 use ME\Hr\Models\HrSection as Section;
 use ME\Hr\Models\HrDesignation as Designation;
 use ME\Hr\Models\HrFactory as Factory;
@@ -36,24 +35,6 @@ return [
      | Leave null to disable the machine API endpoints.
      */
     'machine_api_token' => env('HR_MACHINE_API_TOKEN'),
-
-    /*
-     | Continuous-absence mail (hr:absent-alert): employees absent this many working days in a row
-     | are mailed every day at `at` to the recipients picked in Settings > Mail Notifications.
-     */
-    'absent_alert' => [
-        'days' => (int) env('HR_ABSENT_ALERT_DAYS', 3),
-        'at'   => env('HR_ABSENT_ALERT_AT', '09:00'),
-    ],
-    /*
-     | Section 27(3A) absence letters (hr:absence-letters, every morning at `at`): 1st letter after
-     | `days` calendar days absent, 2nd and 3rd `days` after the previous one; the 3rd marks Resign.
-     */
-    'absence_letters' => [
-        'enabled' => (bool) env('HR_ABSENCE_LETTERS', true),
-        'days'    => (int) env('HR_ABSENCE_LETTER_DAYS', 10),
-        'at'      => env('HR_ABSENCE_LETTERS_AT', '08:30'),
-    ],
     'legacy_links' => [
         [
             'title' => 'Employee Type',
@@ -133,18 +114,6 @@ return [
         'asset-categories' => [
             'title' => 'Asset Category',
             'model' => HrAssetCategory::class,
-            'search' => ['name', 'bn_name'],
-            'defaults' => ['status' => 'active'],
-            'index_fields' => ['name', 'bn_name', 'status'],
-            'fields' => [
-                'name' => ['label' => 'Name', 'type' => 'text', 'rules' => 'required|string|max:150'],
-                'bn_name' => ['label' => 'Bangla Name', 'type' => 'text', 'rules' => 'nullable|string|max:150'],
-                'status' => ['label' => 'Status', 'type' => 'select', 'rules' => 'required|in:active,inactive', 'options' => ['active' => 'Active', 'inactive' => 'Inactive']],
-            ],
-        ],
-        'asset-locations' => [
-            'title' => 'Asset Location',
-            'model' => HrAssetLocation::class,
             'search' => ['name', 'bn_name'],
             'defaults' => ['status' => 'active'],
             'index_fields' => ['name', 'bn_name', 'status'],
@@ -579,7 +548,6 @@ return [
         'attendance-with-ot'      => 'Attendance Report With OT',
         'monthly-late-report'     => 'Monthly Late Report',
         'daily-manpower-report'   => 'Daily Manpower Report',
-        'daily-manpower-sfl'      => 'Daily Manpower SFL',
         'meal-report'             => 'Tiffin / Diner / Night Report',
         'bonus-sheet'             => 'Bonus Sheet',
         'salary-report'           => 'Salary Report',

@@ -12,7 +12,6 @@
         display: flex;
         flex-wrap: wrap;
         gap: 5.5mm;
-        justify-content: center;
     }
 
     .sfl-page-break {
@@ -76,9 +75,9 @@
     /*.sfl-decor-bh-navy { clip-path: polygon(40.5% 0%, 100% 0%, 100% 100%, 37.5% 100%); height: 1.5rem; }*/
     /*.sfl-decor-bf-gold { clip-path: polygon(0% 0%, 38% 0%, 35% 100%, 0% 100%); height: 1.5rem; }*/
     /*.sfl-decor-bf-navy { clip-path: polygon(38.5% 0%, 100% 0%, 100% 100%, 35.5% 100%); height: 1rem; }*/
-
-
-
+    
+    
+    
         .sfl-decor-bh-navy {
         clip-path: polygon(0% 0%, 40% 0%, 37% 100%, 0% 100%);
         height: 1.5rem;
@@ -133,7 +132,7 @@
         text-align: center;
         flex-shrink: 0;
         margin: 0.8mm 0;
-        margin-top: -3mm;
+        margin-top: -3mm; 
     }
     .sfl-photo {
         width: 20mm;
@@ -207,7 +206,7 @@
         padding: 1mm 10mm;
         margin: 1mm 0;
         /* clip-path: polygon(4mm 0%, calc(100% - 4mm) 0%, 100% 50%, calc(100% - 4mm) 100%, 4mm 100%, 0% 50%); */
-        clip-path: polygon(0% 0%, 100% 0%, calc(100% - 2.6mm) 50%, 100% 100%, 0% 100%, 2.6mm 50%);
+        clip-path: polygon(0% 0%, 100% 0%, calc(100% - 2.6mm) 50%, 100% 100%, 0% 100%, 2.6mm 50%); 
         text-align: center;
         letter-spacing: 0.2mm;
     }
@@ -263,7 +262,6 @@
         font-size: 2.2mm;
         line-height: 1.5;
     }
-
 </style>
 @endpush
 @endonce
@@ -348,13 +346,13 @@
     {{-- Logo row --}}
     <div class="sfl-logo-area">
         <div class="sfl-logo-text">
-            <img src="{{ general()->logoUrl() }}" alt="logo" class="sfl-logo-img">
+            <img src="{{ asset(general()->logo()) }}" alt="{{ $employeeName }}" class="sfl-logo-img">
         </div>
     </div>
 
     {{-- Photo --}}
     <div class="sfl-photo-wrap">
-        <img src="{{ $employee->image() }}" alt="{{ $employeeName }}" class="sfl-photo">
+        <img src="{{ asset($employee->image()) }}" alt="{{ $employeeName }}" class="sfl-photo">
     </div>
 
     {{-- Info grid --}}
@@ -405,7 +403,7 @@
     {{-- Signature --}}
     <div class="sfl-sign-row">
         <div>
-            <img src="{{ general()->signatureUrl() }}" alt="{{ $t('Authority Signature', 'Authority Signature') }}" style="width: 20mm; height: auto; object-fit: contain; margin-bottom: -0.8mm;">
+            <img src="{{asset(general()->signature())}}" alt="{{ $t('Authority Signature', 'Authority Signature') }}" style="width: 20mm; height: auto; object-fit: contain; margin-bottom: -0.8mm;">
             <div class="sfl-sign-line"></div>
             <div class="sfl-sign-label">{{ $t('কর্তৃপক্ষের স্বাক্ষর', 'Authority Signature') }}</div>
         </div>

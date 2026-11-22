@@ -6,14 +6,14 @@
 
 @section('contents')
 @include('hr::partials.report-loader')
-<div class="flex-grow-1">
+<div class="flex-grow-1 p-4">
     @php
         $selectedReportType = $request->report_type ?: 'database';
     @endphp
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h4 class="mb-0">{{ $reportTitle }}</h4>
-            <a href="{{ route('hr-center.reports.index') }}" class="btn btn-sm ui-act ui-act-back" title="Back"><i class="fa-solid fa-arrow-left"></i> Back</a>
+            <a href="{{ route('hr-center.reports.index') }}" class="btn btn-light btn-sm">Back</a>
         </div>
 
         <div class="card-body">
@@ -123,13 +123,6 @@
                         </select>
                     </div>
 
-                    <div class="col-md-3 mb-3 d-flex align-items-end">
-                        <div class="custom-control custom-checkbox mb-1">
-                            <input type="checkbox" class="custom-control-input" id="allEmployees" name="all_employees" value="1" @checked($request->boolean('all_employees'))>
-                            <label class="custom-control-label" for="allEmployees">Show all employees <small class="text-muted">(incl. inactive, resigned, lefty, transferred)</small></label>
-                        </div>
-                    </div>
-
                     <div class="col-md-3 mb-3">
                         <label class="mb-1">Language</label>
                         <select name="language" class="form-control form-control-sm select2">
@@ -154,12 +147,10 @@
                             @endforeach
                         </select>
                     </div>
-                    <input type="hidden" name="xlsx" id="xlsxFlag" value="0">
                     <div class="col-md-3 align-self-end mb-3">
                         <div class="w-100 d-flex gap-2">
-                            <a href="{{ route('hr-center.reports.show', $reportKey) }}" class="btn btn-sm ui-act ui-act-reset" title="Reset"><i class="fa-solid fa-rotate-left"></i> Reset</a>
-                            <button type="submit" name="print" value="1" class="btn btn-sm ui-act ui-act-print" formtarget="_blank" id="reportPrintBtn" title="Print"><i class="fa-solid fa-print"></i> Print</button>
-                            <button type="submit" name="print" value="1" class="btn btn-sm ui-act ui-act-excel" formtarget="_blank" id="reportExcelBtn" title="Excel"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                            <a href="{{ route('hr-center.reports.show', $reportKey) }}" class="btn btn-light btn-sm w-50 mr-2"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+                            <button type="submit" name="print" value="1" class="btn btn-primary btn-sm w-50" formtarget="_blank" id="reportPrintBtn"><i class="fa-solid fa-print"></i> Print</button>
                         </div>
                     </div>
                 </div>
@@ -173,24 +164,12 @@
 <script>
     (function () {
         var btn = document.getElementById('reportPrintBtn');
-        var xlsxFlag = document.getElementById('xlsxFlag');
-        if (btn) {
-            btn.addEventListener('click', function () {
-                // Reset in case Excel was clicked earlier in this same page load —
-                // the hidden field otherwise stays '1' and Print would export xlsx too.
-                if (xlsxFlag) xlsxFlag.value = '0';
-                if (typeof HrLoader === 'undefined') return;
-                HrLoader.showWithTimeout('Generating Report', 8000);
-                setTimeout(function () { HrLoader.hide(); }, 1500);
-            });
-        }
-
-        var excelBtn = document.getElementById('reportExcelBtn');
-        if (excelBtn && xlsxFlag) {
-            excelBtn.addEventListener('click', function () {
-                xlsxFlag.value = '1';
-            });
-        }
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+            if (typeof HrLoader === 'undefined') return;
+            HrLoader.showWithTimeout('Generating Report', 8000);
+            setTimeout(function () { HrLoader.hide(); }, 1500);
+        });
     })();
 
     $(document).ready(function() {

@@ -30,8 +30,8 @@
 @endphp
 
 <div class="report-head">
-    @if(!blank(report_logo_url()))
-        <img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+    @if(!blank(optional(general())->logo()))
+        <img src="{{ asset(optional(general())->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
     @endif
     <h3>{{ $company }}</h3>
     <p>{{ $address }}</p>
@@ -52,7 +52,7 @@
                 <th>Emp. ID</th>
                 <th>Name</th>
                 <th>Department</th>
-                @unless(hr_hide_section_line())<th>Section</th>@endunless
+                <th>Section</th>
                 <th>Designation</th>
                 <th>Date</th>
                 <th>Day</th>
@@ -67,7 +67,7 @@
                     <td class="tc">{{ $row['employee']->employee_id ?? '-' }}</td>
                     <td>{{ $row['employee']->name ?? 'N/A' }}</td>
                     <td>{{ optional($row['employee']->department)->name ?? 'N/A' }}</td>
-                    @unless(hr_hide_section_line())<td>{{ optional($row['employee']->section)->name ?? 'N/A' }}</td>@endunless
+                    <td>{{ optional($row['employee']->section)->name ?? 'N/A' }}</td>
                     <td>{{ optional($row['employee']->designation)->name ?? 'N/A' }}</td>
                     <td class="tc">{{ $row['date'] }}</td>
                     <td class="tc">{{ $row['day'] }}</td>
@@ -76,7 +76,7 @@
                 </tr>
             @endforeach
             <tr class="summary-row">
-                <td colspan="{{ hr_hide_section_line() ? 8 : 9 }}" class="tr">Total Daily Payable Amount:</td>
+                <td colspan="9" class="tr">Total Daily Payable Amount:</td>
                 <td class="tr">{{ number_format($dailyTotal, 2) }}</td>
             </tr>
         </tbody>
@@ -92,7 +92,7 @@
                 <th>Emp. ID</th>
                 <th>Name</th>
                 <th>Department</th>
-                @unless(hr_hide_section_line())<th>Section</th>@endunless
+                <th>Section</th>
                 <th>Designation</th>
                 <th>Total Eligible Days</th>
                 <th>Allowance Rate</th>
@@ -106,7 +106,7 @@
                     <td class="tc">{{ $row['employee']->employee_id ?? '-' }}</td>
                     <td>{{ $row['employee']->name ?? 'N/A' }}</td>
                     <td>{{ optional($row['employee']->department)->name ?? 'N/A' }}</td>
-                    @unless(hr_hide_section_line())<td>{{ optional($row['employee']->section)->name ?? 'N/A' }}</td>@endunless
+                    <td>{{ optional($row['employee']->section)->name ?? 'N/A' }}</td>
                     <td>{{ optional($row['employee']->designation)->name ?? 'N/A' }}</td>
                     <td class="tc">{{ $row['eligible_days'] }}</td>
                     <td class="tr">{{ number_format($row['rate'], 2) }}</td>
@@ -114,7 +114,7 @@
                 </tr>
             @endforeach
             <tr class="summary-row">
-                <td colspan="{{ hr_hide_section_line() ? 7 : 8 }}" class="tr">Total Monthly Payable Amount:</td>
+                <td colspan="8" class="tr">Total Monthly Payable Amount:</td>
                 <td class="tr">{{ number_format($monthlyTotal, 2) }}</td>
             </tr>
         </tbody>

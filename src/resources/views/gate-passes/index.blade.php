@@ -16,15 +16,23 @@
 @endpush
 
 @section('contents')
-<div class="flex-grow-1">
+<div class="flex-grow-1 p-4">
     <div class="card gp-card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h4 class="mb-0">Employee Gate Pass</h4>
-            <a href="javascript:void(0)" class="btn btn-sm rounded-pill px-3 ui-act ui-act-create"
-               data-toggle="modal" data-target="#CreateGatePassModal" title="Create Gate Pass"><i class="fa-solid fa-plus"></i> Create Gate Pass</a>
+            <a href="javascript:void(0)" class="btn btn-primary btn-sm rounded-pill px-3"
+               data-toggle="modal" data-target="#CreateGatePassModal">
+                <i class="fa-solid fa-plus"></i> Create Gate Pass
+            </a>
         </div>
         <div class="card-body">
 
+            @if(session('success'))
+                <div class="alert alert-success alert-dismissible fade show">
+                    {{ session('success') }}
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                </div>
+            @endif
 
             {{-- Search --}}
             <form method="GET" class="row mb-3 align-items-end">
@@ -34,8 +42,10 @@
                            class="form-control form-control-sm" placeholder="Pass No, Employee ID or Name...">
                 </div>
                 <div class="col-md-2">
-                    <button class="btn btn-sm ui-act ui-act-filter" title="Filter"><i class="fa-solid fa-filter"></i> Filter</button>
-                    <a href="{{ route('hr-center.gate-passes.index') }}" class="btn btn-sm ui-act ui-act-reset" title="Reset"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+                    <button class="btn btn-secondary btn-sm w-100">Filter</button>
+                </div>
+                <div class="col-md-2">
+                    <a href="{{ route('hr-center.gate-passes.index') }}" class="btn btn-light btn-sm w-100">Reset</a>
                 </div>
             </form>
 
@@ -75,7 +85,7 @@
                                 @endif
                             </td>
                             <td class="text-center">
-                                <button type="button" class="btn-custom ui-act ui-act-view" title="View"
+                                <button type="button" class="btn-custom" title="View"
                                         data-toggle="modal" data-target="#ViewGatePassModal"
                                         data-pass-no="{{ $gatePass->pass_no }}"
                                         data-employee="{{ ($gatePass->employee->employee_id ?? '-') . ' — ' . ($gatePass->employee->name ?? 'N/A') }}"
@@ -85,9 +95,13 @@
                                         data-duration="{{ $gatePass->duration_minutes }}"
                                         data-reason="{{ $gatePass->reason }}"
                                         data-remarks="{{ $gatePass->remarks }}"
-                                        data-status="{{ $gatePass->status }}"><i class="fa-solid fa-eye"></i></button>
-                                <a href="{{ route('hr-center.gate-passes.print', $gatePass->id) }}" class="btn-custom ui-act ui-act-print" title="Print" target="_blank"><i class="fa-solid fa-print"></i></a>
-                                <button type="button" class="btn-custom ui-act ui-act-edit" title="Edit"
+                                        data-status="{{ $gatePass->status }}">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                                <a href="{{ route('hr-center.gate-passes.print', $gatePass->id) }}" class="btn-custom" title="Print" target="_blank">
+                                    <i class="fa-solid fa-print"></i>
+                                </a>
+                                <button type="button" class="btn-custom yellow" title="Edit"
                                         data-toggle="modal" data-target="#EditGatePassModal"
                                         data-id="{{ $gatePass->id }}"
                                         data-out="{{ optional($gatePass->out_time)->format('Y-m-d\TH:i') }}"
@@ -95,7 +109,9 @@
                                         data-duration="{{ $gatePass->duration_minutes }}"
                                         data-reason="{{ $gatePass->reason }}"
                                         data-remarks="{{ $gatePass->remarks }}"
-                                        data-status="{{ $gatePass->status }}"><i class="fa-solid fa-pen-to-square"></i></button>
+                                        data-status="{{ $gatePass->status }}">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
                             </td>
                         </tr>
                         @empty
@@ -147,13 +163,13 @@
                         <div class="col-md-6">
                             <div class="form-group mb-2">
                                 <label class="form-label">Duration (Minutes)</label>
-                                <input type="number" min="1" name="duration_minutes" id="create_duration" class="form-control form-control-sm" placeholder="e.g. 60" list="gp-duration-suggestions">
+                                <input type="number" min="1" name="duration_minutes" id="create_duration" class="form-control form-control-sm" placeholder="e.g. 60">
                             </div>
                         </div>
                     </div>
                     <div class="form-group mb-2">
-                        <label class="form-label">In Time</label>
-                        <input type="time" name="in_time" id="create_in_time" class="form-control form-control-sm">
+                        <label class="form-label">In Time <span class="text-danger">*</span></label>
+                        <input type="time" name="in_time" id="create_in_time" class="form-control form-control-sm" required>
                     </div>
                     <div class="form-group mb-2">
                         <label class="form-label">Reason <span class="text-danger">*</span></label>
@@ -170,8 +186,8 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Cancel"><i class="fa-solid fa-ban"></i> Cancel</button>
-                    <button type="submit" class="btn btn-sm ui-act ui-act-print" title="Save & Print"><i class="fa-solid fa-print"></i> Save &amp; Print</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Save &amp; Print</button>
                 </div>
             </div>
         </form>
@@ -200,13 +216,13 @@
                         <div class="col-md-6">
                             <div class="form-group mb-2">
                                 <label class="form-label">Duration (Minutes)</label>
-                                <input type="number" min="1" name="duration_minutes" id="edit_duration" class="form-control form-control-sm" list="gp-duration-suggestions">
+                                <input type="number" min="1" name="duration_minutes" id="edit_duration" class="form-control form-control-sm">
                             </div>
                         </div>
                     </div>
                     <div class="form-group mb-2">
-                        <label class="form-label">In Time</label>
-                        <input type="datetime-local" name="in_time" id="edit_in_time" class="form-control form-control-sm">
+                        <label class="form-label">In Time <span class="text-danger">*</span></label>
+                        <input type="datetime-local" name="in_time" id="edit_in_time" class="form-control form-control-sm" required>
                     </div>
                     <div class="form-group mb-2">
                         <label class="form-label">Reason <span class="text-danger">*</span></label>
@@ -229,8 +245,8 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Cancel"><i class="fa-solid fa-ban"></i> Cancel</button>
-                    <button type="submit" class="btn btn-sm ui-act ui-act-save" title="Update"><i class="fa-solid fa-floppy-disk"></i> Update</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Update</button>
                 </div>
             </div>
         </form>
@@ -259,26 +275,11 @@
                 </table>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Close"><i class="fa-solid fa-ban"></i> Close</button>
+                <button type="button" class="btn btn-light btn-sm" data-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
 </div>
-
-{{-- Text content (not the `label` attribute) is what browsers actually show
-     in the suggestion dropdown for a number input's datalist. --}}
-<datalist id="gp-duration-suggestions">
-    <option value="15">15 (0.25H)</option>
-    <option value="30">30 (0.5H)</option>
-    <option value="45">45 (0.75H)</option>
-    <option value="60">60 (1H)</option>
-    <option value="90">90 (1.5H)</option>
-    <option value="120">120 (2H)</option>
-    <option value="150">150 (2.5H)</option>
-    <option value="180">180 (3H)</option>
-    <option value="240">240 (4H)</option>
-    <option value="480">480 (8H)</option>
-</datalist>
 @endsection
 
 @push('js')
@@ -303,24 +304,35 @@
         document.getElementById('create_out_time').value = now.toISOString().slice(11, 16);
     });
 
-    // Duration is a derived, read-only-in-practice field: it is always computed from
-    // Out Time + In Time and never writes back to In Time. Typing a Duration value
-    // does not move In Time — the user sets Out/In directly and Duration follows.
-    // (Edit modal — datetime-local fields, so date and time move together.)
+    // Keep Duration <-> In Time synchronized against Out Time on the Edit modal
+    // (datetime-local fields, so date and time move together).
     function wireDurationSync(outId, durationId, inId) {
         var out = document.getElementById(outId);
         var duration = document.getElementById(durationId);
         var inTime = document.getElementById(inId);
+        var updating = false;
+
+        function calcInFromDuration() {
+            if (updating || !out.value || !duration.value) return;
+            updating = true;
+            var outDate = new Date(out.value);
+            outDate.setMinutes(outDate.getMinutes() + parseInt(duration.value, 10));
+            inTime.value = new Date(outDate.getTime() - outDate.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+            updating = false;
+        }
 
         function calcDurationFromIn() {
-            if (!out.value || !inTime.value) return;
+            if (updating || !out.value || !inTime.value) return;
+            updating = true;
             var diffMs = new Date(inTime.value) - new Date(out.value);
             if (diffMs > 0) {
                 duration.value = Math.round(diffMs / 60000);
             }
+            updating = false;
         }
 
-        out.addEventListener('change', calcDurationFromIn);
+        out.addEventListener('change', calcInFromDuration);
+        duration.addEventListener('input', calcInFromDuration);
         inTime.addEventListener('change', calcDurationFromIn);
     }
 
@@ -330,20 +342,37 @@
         var out = document.getElementById(outId);
         var duration = document.getElementById(durationId);
         var inTime = document.getElementById(inId);
+        var updating = false;
 
         function toMinutes(hhmm) {
             var parts = hhmm.split(':');
             return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
         }
+        function toHHMM(totalMinutes) {
+            totalMinutes = ((totalMinutes % 1440) + 1440) % 1440;
+            var h = Math.floor(totalMinutes / 60);
+            var m = totalMinutes % 60;
+            return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+        }
+
+        function calcInFromDuration() {
+            if (updating || !out.value || !duration.value) return;
+            updating = true;
+            inTime.value = toHHMM(toMinutes(out.value) + parseInt(duration.value, 10));
+            updating = false;
+        }
 
         function calcDurationFromIn() {
-            if (!out.value || !inTime.value) return;
+            if (updating || !out.value || !inTime.value) return;
+            updating = true;
             var diff = toMinutes(inTime.value) - toMinutes(out.value);
             if (diff <= 0) diff += 1440; // gate pass crosses midnight
             duration.value = diff;
+            updating = false;
         }
 
-        out.addEventListener('change', calcDurationFromIn);
+        out.addEventListener('change', calcInFromDuration);
+        duration.addEventListener('input', calcInFromDuration);
         inTime.addEventListener('change', calcDurationFromIn);
     }
 

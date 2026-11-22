@@ -34,7 +34,6 @@
     @endphp
 
     <div class="report-head">
-        @if(report_logo_url())<img src="{{ report_logo_url() }}" alt="Logo" style="display:block;height:40px;max-width:160px;object-fit:contain;margin:0 auto 3px;">@endif
         <h3>{{ $employeeData['company_name'] }}</h3>
         <p>{{ $employeeData['company_address'] }}</p>
     </div>
@@ -51,7 +50,7 @@
         </tr>
         <tr>
             <td>{{ $t('নাম', 'Name') }}</td><td>{{ $employeeData['employee_name'] ?? '-' }}</td>
-            @if(hr_hide_section_line())<td></td><td></td>@else<td>{{ $t('সেকশন', 'Section') }}</td><td>{{ $employeeData['section'] ?? '-' }}</td>@endif
+            <td>{{ $t('সেকশন', 'Section') }}</td><td>{{ $employeeData['section'] ?? '-' }}</td>
         </tr>
         <tr>
             <td>{{ $t('শ্রেণীবিভাগ', 'Classification') }}</td><td>{{ $employeeData['job_type'] ?? '-' }}</td>

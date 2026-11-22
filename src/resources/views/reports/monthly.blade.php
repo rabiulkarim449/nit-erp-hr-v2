@@ -6,11 +6,11 @@
 
 @section('contents')
 @include('hr::partials.report-loader')
-<div class="flex-grow-1">
+<div class="flex-grow-1 p-4">
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h4 class="mb-0">{{ $reportTitle }}</h4>
-            <a href="{{ route('hr-center.reports.index') }}" class="btn btn-sm ui-act ui-act-back" title="Back"><i class="fa-solid fa-arrow-left"></i> Back</a>
+            <a href="{{ route('hr-center.reports.index') }}" class="btn btn-light btn-sm">Back</a>
         </div>
         <div class="card-body">
             <form method="get" action="{{ route('hr-center.reports.show', $reportKey) }}">
@@ -122,8 +122,8 @@
                     </div>
                     <div class="col-md-3 align-self-end mb-3">
                         <div class="w-100 d-flex gap-2">
-                            <a href="{{ route('hr-center.reports.show', $reportKey) }}" class="btn btn-sm ui-act ui-act-reset" title="Reset"><i class="fa-solid fa-rotate-left"></i> Reset</a>
-                            <button type="submit" name="print" value="1" class="btn btn-sm ui-act ui-act-print" formtarget="_blank" id="reportPrintBtn" title="Print"><i class="fa-solid fa-print"></i> Print</button>
+                            <a href="{{ route('hr-center.reports.show', $reportKey) }}" class="btn btn-light btn-sm w-50 mr-2"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+                            <button type="submit" name="print" value="1" class="btn btn-primary btn-sm w-50" formtarget="_blank" id="reportPrintBtn"><i class="fa-solid fa-print"></i> Print</button>
                         </div>
                     </div>
                 </div>
@@ -167,11 +167,10 @@
             if (effectiveWrap) effectiveWrap.style.display = showIncrement ? 'block' : 'none';
             if (minAbsentWrap) minAbsentWrap.style.display = showLongAbsent ? 'block' : 'none';
             if (attWithOtDateWrap) attWithOtDateWrap.style.display = showAttWithOt ? 'block' : 'none';
-            const isSeparation = value === 'migration' || value.indexOf('separation-') === 0;
 
             // Change From/To labels to clarify join-date / increment-date filtering
-            if (fromLabel) fromLabel.textContent = showIncrement ? 'Join / Inc Date From' : (isSeparation ? 'Exit Date From' : (value === 'recruitment' ? 'Join Date From' : 'From'));
-            if (toLabel)   toLabel.textContent   = showIncrement ? 'Join / Inc Date To'   : (isSeparation ? 'Exit Date To' : (value === 'recruitment' ? 'Join Date To' : 'To'));
+            if (fromLabel) fromLabel.textContent = showIncrement ? 'Join / Inc Date From' : 'From';
+            if (toLabel)   toLabel.textContent   = showIncrement ? 'Join / Inc Date To'   : 'To';
         }
 
         if (reportTypeEl) {

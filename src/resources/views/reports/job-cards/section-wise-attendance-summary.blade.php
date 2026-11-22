@@ -27,7 +27,6 @@
             $classification = $employeeData['job_type'] ?? $t('প্রযোজ্য নয়', 'N/A');
         @endphp
         <div class="report-head">
-            @if(report_logo_url())<img src="{{ report_logo_url() }}" alt="Logo" style="display:block;height:40px;max-width:160px;object-fit:contain;margin:0 auto 3px;">@endif
             <h3>{{ $companyName }}</h3>
             <p>{{ $companyAddress }}</p>
         </div>
@@ -46,9 +45,9 @@
                     <th>{{ $t('নাম', 'Name') }}</th>
                     <th>{{ $t('পদবী', 'Designation') }}</th>
                     <th>{{ $t('বিভাগ', 'Department') }}</th>
-                    @unless(hr_hide_section_line())<th>{{ $t('সেকশন', 'Section') }}</th>@endunless
-                    @unless(hr_hide_section_line())<th>{{ $t('সাব-সেকশন', 'Sub-Section') }}</th>@endunless
-                    @unless(hr_hide_section_line())<th>{{ $t('ব্লক/লাইন', 'Block/Line') }}</th>@endunless
+                    <th>{{ $t('সেকশন', 'Section') }}</th>
+                    <th>{{ $t('সাব-সেকশন', 'Sub-Section') }}</th>
+                    <th>{{ $t('ব্লক/লাইন', 'Block/Line') }}</th>
                     <th>{{ $t('কর্মস্থল', 'Working Place') }}</th>
                     <th>{{ $t('শ্রেণীবিভাগ', 'Classification') }}</th>
                     <th>{{ $t('যোগদানের তারিখ', 'Join Date') }}</th>
@@ -103,9 +102,9 @@
                         <td>{{ $employeeData['employee_name'] ?? $employee->name }}</td>
                         <td>{{ $employeeData['designation'] ?? 'N/A' }}</td>
                         <td>{{ $employeeData['department'] ?? 'N/A' }}</td>
-                        @unless(hr_hide_section_line())<td>{{ $employeeData['section'] ?? 'N/A' }}</td>@endunless
-                        @unless(hr_hide_section_line())<td>{{ $employeeData['sub_section'] ?? 'N/A' }}</td>@endunless
-                        @unless(hr_hide_section_line())<td>{{ $employeeData['line'] }}</td>@endunless
+                        <td>{{ $employeeData['section'] ?? 'N/A' }}</td>
+                        <td>{{ $employeeData['sub_section'] ?? 'N/A' }}</td>
+                        <td>{{ $employeeData['line'] }}</td>
                         <td>{{ $employeeData['working_place'] ?? 'N/A' }}</td>
                         <td>{{ $employeeData['job_type'] ?? 'N/A' }}</td>
 

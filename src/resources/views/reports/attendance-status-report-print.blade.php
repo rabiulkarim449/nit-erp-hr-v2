@@ -67,7 +67,6 @@
 .tc { text-align: center; }
 .card-col { width: 70px; }
 .name-col { width: 135px; }
-.join-col { width: 55px; }
 .sum-col { width: 24px; }
 .day-col { width: 19px; }
 .legend { font-size: 10px; margin-top: 4px; }
@@ -86,8 +85,8 @@
 <div class="report-wrap">
     <div class="head text-center">
         <div class="company">
-            @if(!blank(report_logo_url()))
-                <img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+            @if(!blank(general()->logo()))
+                <img src="{{ asset(general()->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
             @endif
             <h2>{{ $company }}</h2>
             <p>{{ $address }}</p>
@@ -107,7 +106,6 @@
                 <tr>
                     <th class="card-col">Card No.</th>
                     <th class="name-col">Name</th>
-                    <th class="join-col">Join Date</th>
                     <th class="sum-col">P</th>
                     <th class="sum-col">HD</th>
                     <th class="sum-col">L</th>
@@ -125,7 +123,6 @@
                     <tr>
                         <td>{{ $employee->employee_id }}</td>
                         <td>{{ $employee->name }}</td>
-                        <td class="tc">{{ optional($employee->joining_date)->format('d/m/y') ?? '-' }}</td>
                         <td class="tc">{{ $row['p'] ?? 0 }}</td>
                         <td class="tc">{{ $row['hd'] ?? 0 }}</td>
                         <td class="tc">{{ $row['l'] ?? 0 }}</td>

@@ -89,8 +89,8 @@
     };
 @endphp
 <div class="report-head text-center">
-    @if(!blank(report_logo_url()))
-        <img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+    @if(!blank(general()->logo()))
+        <img src="{{ asset(general()->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
     @endif
     <h3>{{ hr_factory('name') ?? 'Company Name' }}</h3>
     <div>{{ hr_factory('address') ?? '' }}</div>
@@ -109,7 +109,7 @@
         <tr>
             <th colspan="5">Employee Profile</th>
             <th colspan="7">Salary Info.</th>
-            <th colspan="{{ hr_hide_section_line() ? 9 : 12 }}">Basic Info.</th>
+            <th colspan="12">Basic Info.</th>
             <th colspan="22">Reference</th>
             <th colspan="4">Permanent Address</th>
             <th colspan="4">Present Address</th>
@@ -130,9 +130,9 @@
             <th class="nowrap">Tax</th>
             <th class="nowrap">Classification</th>
             <th class="nowrap">Department</th>
-            @unless(hr_hide_section_line())<th class="nowrap">Section</th>@endunless
-            @unless(hr_hide_section_line())<th class="nowrap">Sub Section</th>@endunless
-            @unless(hr_hide_section_line())<th class="nowrap">Line/ Block</th>@endunless
+            <th class="nowrap">Section</th>
+            <th class="nowrap">Sub Section</th>
+            <th class="nowrap">Line/ Block</th>
             <th class="nowrap">Designation</th>
             <th class="nowrap">Grade</th>
             <th class="nowrap">Shift</th>
@@ -248,7 +248,7 @@
             <tr class="{{ $loop->odd ? 'database-row-odd' : 'database-row-even' }}">
                 <td class="text-center">{{ $loop->iteration }}</td>
                 <td>{{ $workingPlace }}</td>
-                <td>{{ $employee->name ?? 'N/A' }}@if($request->boolean('all_employees') && ($statusNote = hr_employee_status_note($employee))) <small class="text-danger font-weight-bold">({{ $statusNote }})</small>@endif</td>
+                <td>{{ $employee->name ?? 'N/A' }}</td>
                 <td>{{ $employee->employee_id ?? 'N/A' }}</td>
                 <td>{{ $fmtDate($employee->joining_date) }}</td>
                 <td class="text-right">{{ $fmtMoney($employee->gross_salary) }}</td>
@@ -260,9 +260,9 @@
                 <td class="text-right">{{ $fmtMoney($employee->salaryInfo?->tax ?? 0) }}</td>
                 <td>{{ $classificationMap->get($employee->employee_type, 'N/A') }}</td>
                 <td>{{ $departmentMap->get($employee->department_id, 'N/A') }}</td>
-                @unless(hr_hide_section_line())<td>{{ $sectionMap->get($employee->section_id, 'N/A') }}</td>@endunless
-                @unless(hr_hide_section_line())<td>{{ data_get($subSection, 'name', 'N/A') }}</td>@endunless
-                @unless(hr_hide_section_line())<td>{{ $line }}</td>@endunless
+                <td>{{ $sectionMap->get($employee->section_id, 'N/A') }}</td>
+                <td>{{ data_get($subSection, 'name', 'N/A') }}</td>
+                <td>{{ $line }}</td>
                 <td>{{ $designationName }}</td>
                 <td>{{ $employee->grade ?? optional($employee->designation)->grade ?? 'N/A' }}</td>
                 <td>{{ $shiftMap->get($employee->shift_id, 'N/A') }}</td>

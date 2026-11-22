@@ -33,8 +33,8 @@
 @endphp
 
 <div class="report-head">
-    @if(!blank(report_logo_url()))
-        <img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+    @if(!blank(optional(general())->logo()))
+        <img src="{{ asset(optional(general())->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
     @endif
     <h3>{{ $company }}</h3>
     <p>{{ $address }}</p>

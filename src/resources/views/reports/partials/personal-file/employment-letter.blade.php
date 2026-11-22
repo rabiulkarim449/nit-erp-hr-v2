@@ -31,7 +31,6 @@
 
 <div class="letter-box" style="border:none; padding:0; margin-top:0;">
     <div class="company-head" style="margin-bottom:10px;">
-        @if(report_logo_url())<img src="{{ report_logo_url() }}" alt="Logo" style="display:block;height:50px;max-width:160px;object-fit:contain;margin:0 auto 4px;">@endif
         <h3 style="margin:0; font-size:22px;">{{ $companyName }}</h3>
         <div style="font-size:13px;">{{ $companyAddress }}</div>
         <div style="margin-top:4px; font-weight:700; font-size:16px;">{{ $t('চাকরির নিশ্চয়তাপত্র', 'Employment Letter') }}</div>
@@ -43,13 +42,9 @@
     <p style="font-size:12px; line-height:1.7; text-align:justify; margin-bottom:10px;">
         {{ $t('এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, আপনি আমাদের প্রতিষ্ঠানে', 'This is to certify that you are employed in our organization as') }}
         <strong>{{ $designation }}</strong>
-        @if(hr_hide_section_line())
-        {{ $t('পদে,', ',') }}
-        @else
         {{ $t('পদে,', 'in the') }}
         <strong>{{ $section }}</strong>
         {{ $t('সেকশনে,', 'section,') }}
-        @endif
         {{ $t('তারিখ', 'since') }} {{ $joiningDate }}
         {{ $t('থেকে কর্মরত আছেন।', '.') }}
     </p>

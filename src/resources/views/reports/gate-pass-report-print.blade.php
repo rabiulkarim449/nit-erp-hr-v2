@@ -17,7 +17,7 @@
 .emp-total-row td { background:#fafafa; font-weight:700; }
 
 @media print {
-    @page { size: A4; margin: 7mm; }
+    @page { size: A4 landscape; margin: 7mm; }
     body { margin: 0; }
 }
 </style>
@@ -30,8 +30,8 @@
 @endphp
 
 <div class="report-head">
-    @if(!blank(report_logo_url()))
-        <img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+    @if(!blank(optional(general())->logo()))
+        <img src="{{ asset(optional(general())->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
     @endif
     <h3>{{ $company }}</h3>
     <p>{{ $address }}</p>
@@ -50,7 +50,7 @@
                 <th>Emp. ID</th>
                 <th>Name</th>
                 <th>Department</th>
-                @unless(hr_hide_section_line())<th>Section</th>@endunless
+                <th>Section</th>
                 <th>Designation</th>
                 <th>Out Time</th>
                 <th>In Time</th>
@@ -70,7 +70,7 @@
                             <td class="tc">{{ $gatePass->employee->employee_id ?? '-' }}</td>
                             <td>{{ $gatePass->employee->name ?? 'N/A' }}</td>
                             <td>{{ $gatePass->employee->department->name ?? 'N/A' }}</td>
-                            @unless(hr_hide_section_line())<td>{{ $gatePass->employee->section->name ?? 'N/A' }}</td>@endunless
+                            <td>{{ $gatePass->employee->section->name ?? 'N/A' }}</td>
                             <td>{{ $gatePass->employee->designation->name ?? 'N/A' }}</td>
                             <td class="tc">{{ optional($gatePass->out_time)->format('d-M-Y h:i A') }}</td>
                             <td class="tc">{{ optional($gatePass->in_time)->format('d-M-Y h:i A') }}</td>
@@ -80,7 +80,7 @@
                         </tr>
                     @endforeach
                     <tr class="emp-total-row">
-                        <td colspan="{{ hr_hide_section_line() ? 8 : 9 }}" class="tc" style="text-align:right;">Total Duration ({{ $rows->first()->employee->name ?? 'N/A' }}):</td>
+                        <td colspan="9" class="tc" style="text-align:right;">Total Duration ({{ $rows->first()->employee->name ?? 'N/A' }}):</td>
                         <td class="tc">{{ $rows->sum('duration_minutes') }} min</td>
                         <td colspan="2"></td>
                     </tr>
@@ -93,7 +93,7 @@
                         <td class="tc">{{ $gatePass->employee->employee_id ?? '-' }}</td>
                         <td>{{ $gatePass->employee->name ?? 'N/A' }}</td>
                         <td>{{ $gatePass->employee->department->name ?? 'N/A' }}</td>
-                        @unless(hr_hide_section_line())<td>{{ $gatePass->employee->section->name ?? 'N/A' }}</td>@endunless
+                        <td>{{ $gatePass->employee->section->name ?? 'N/A' }}</td>
                         <td>{{ $gatePass->employee->designation->name ?? 'N/A' }}</td>
                         <td class="tc">{{ optional($gatePass->out_time)->format('d-M-Y h:i A') }}</td>
                         <td class="tc">{{ optional($gatePass->in_time)->format('d-M-Y h:i A') }}</td>

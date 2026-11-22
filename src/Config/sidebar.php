@@ -40,13 +40,6 @@ return [
                             'permission' => 'hr_asset_category',
                         ],
                         [
-                            'title'      => 'Asset Location',
-                            'icon'       => 'fa-solid fa-arrow-right',
-                            'route'      => '/admin/hr-center/masters/asset-locations',
-                            'icon_color' => 'text-warning',
-                            'permission' => 'hr_asset_location',
-                        ],
-                        [
                             'title'      => 'Block/Line',
                             'icon'       => 'fa-solid fa-arrow-right',
                             'route'      => '/admin/hr-center/masters/floor-lines',
@@ -227,13 +220,6 @@ return [
                     'permission' => 'hr_factory_holiday',
                 ],
                 [
-                    'title'      => 'No-OT Dates',
-                    'icon'       => 'fa-solid fa-business-time',
-                    'route'      => '/admin/hr-center/no-ot-dates',
-                    'icon_color' => 'text-danger',
-                    'permission' => 'hr_no_ot_date',
-                ],
-                [
                     'title'      => 'Employee Gate Pass',
                     'icon'       => 'fa-solid fa-right-to-bracket',
                     'route'      => '/admin/hr-center/gate-passes',
@@ -242,31 +228,10 @@ return [
                 ],
                 [
                     'title'      => 'Asset Management',
-                    'icon'       => 'fa-solid fa-boxes-stacked',
+                    'icon'       => 'fa-solid fa-laptop',
+                    'route'      => '/admin/hr-center/employee-assets',
                     'icon_color' => 'text-warning',
-                    'children'   => [
-                        [
-                            'title'      => 'Company Assets',
-                            'icon'       => 'fa-solid fa-boxes-stacked',
-                            'route'      => '/admin/hr-center/company-assets',
-                            'icon_color' => 'text-warning',
-                            'permission' => 'hr_company_asset',
-                        ],
-                        [
-                            'title'      => 'Asset Handover',
-                            'icon'       => 'fa-solid fa-laptop',
-                            'route'      => '/admin/hr-center/employee-assets',
-                            'icon_color' => 'text-warning',
-                            'permission' => 'hr_employee_asset',
-                        ],
-                    ],
-                ],
-                [
-                    'title'      => 'Disciplinary Notice',
-                    'icon'       => 'fa-solid fa-triangle-exclamation',
-                    'route'      => '/admin/hr-center/disciplinary-notices',
-                    'icon_color' => 'text-warning',
-                    'permission' => 'hr_disciplinary_notice',
+                    'permission' => 'hr_employee_asset',
                 ],
                 [
                     'title'      => 'Weekend to Regular',
@@ -274,13 +239,6 @@ return [
                     'route'      => '/admin/hr-center/regular-to-weekend',
                     'icon_color' => 'text-warning',
                     'permission' => 'hr_regular_to_weekend',
-                ],
-                [
-                    'title'      => 'Day Swap',
-                    'icon'       => 'fa-solid fa-right-left',
-                    'route'      => '/admin/hr-center/attendance-replace-off',
-                    'icon_color' => 'text-warning',
-                    'permission' => 'hr_attendance_replace_off',
                 ],
                 [
                     'title'      => 'Shift Rostering',
@@ -323,13 +281,6 @@ return [
                                     'route'      => '/admin/hr-center/reports/daily-manpower-report',
                                     'icon_color' => 'text-warning',
                                     'permission' => 'hr_daily_manpower_report',
-                                ],
-                                [
-                                    'title'      => 'Daily Manpower SFL',
-                                    'icon'       => 'fa-solid fa-arrow-right',
-                                    'route'      => '/admin/hr-center/reports/daily-manpower-sfl',
-                                    'icon_color' => 'text-warning',
-                                    'permission' => 'hr_daily_manpower_sfl_report',
                                 ],
                             ],
                         ],
@@ -415,13 +366,6 @@ return [
                                     'permission' => 'hr_salary_report_wage',
                                 ],
                                 [
-                                    'title'      => 'Salary Summary SFL',
-                                    'icon'       => 'fa-solid fa-arrow-right',
-                                    'route'      => '/admin/hr-center/reports/salary-summary-sfl',
-                                    'icon_color' => 'text-warning',
-                                    'permission' => 'hr_salary_summary_sfl_report',
-                                ],
-                                [
                                     'title'      => 'OT Summary',
                                     'icon'       => 'fa-solid fa-arrow-right',
                                     'route'      => '/admin/hr-center/reports/ot-summary',
@@ -459,13 +403,13 @@ return [
                                     'icon_color' => 'text-warning',
                                     'permission' => 'hr_job_card_report',
                                 ],
-                                // [
-                                //     'title'      => 'Pro. Job Card',
-                                //     'icon'       => 'fa-solid fa-arrow-right',
-                                //     'route'      => '/admin/hr-center/reports/pro-job-card',
-                                //     'icon_color' => 'text-warning',
-                                //     'permission' => 'hr_pro_job_card',
-                                // ],
+                                [
+                                    'title'      => 'Pro. Job Card',
+                                    'icon'       => 'fa-solid fa-arrow-right',
+                                    'route'      => '/admin/hr-center/reports/pro-job-card',
+                                    'icon_color' => 'text-warning',
+                                    'permission' => 'hr_pro_job_card',
+                                ],
                             ],
                         ],
 
@@ -483,13 +427,13 @@ return [
                                     'icon_color' => 'text-warning',
                                     'permission' => 'hr_bonus_sheet_fixed',
                                 ],
-                                // [
-                                //     'title'      => 'Production Bonus',
-                                //     'icon'       => 'fa-solid fa-arrow-right',
-                                //     'route'      => '/admin/hr-center/reports/bonus-sheet/production',
-                                //     'icon_color' => 'text-warning',
-                                //     'permission' => 'hr_bonus_sheet_production',
-                                // ],
+                                [
+                                    'title'      => 'Production Bonus',
+                                    'icon'       => 'fa-solid fa-arrow-right',
+                                    'route'      => '/admin/hr-center/reports/bonus-sheet/production',
+                                    'icon_color' => 'text-warning',
+                                    'permission' => 'hr_bonus_sheet_production',
+                                ],
                             ],
                         ],
 
@@ -500,13 +444,6 @@ return [
                             'icon_color' => 'text-secondary',
                             'permission' => '',
                             'children'   => [
-                                [
-                                    'title'      => 'Current Asset Report',
-                                    'icon'       => 'fa-solid fa-arrow-right',
-                                    'route'      => '/admin/hr-center/reports/company-asset-report',
-                                    'icon_color' => 'text-warning',
-                                    'permission' => 'hr_company_asset_report',
-                                ],
                                 [
                                     'title'      => 'Asset Report',
                                     'icon'       => 'fa-solid fa-arrow-right',

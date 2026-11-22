@@ -77,8 +77,8 @@
 
 <div class="report-shell">
     <div class="report-head">
-        @if(!blank(report_logo_url()))
-            <img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+        @if(!blank(general()->logo()))
+            <img src="{{ asset(general()->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
         @endif
         <h3>{{ $company }}</h3>
         <p>{{ $address ?: 'N/A' }}</p>
@@ -103,9 +103,8 @@
                         <th style="width:14%;">CardNo</th>
                         <th style="width:23%;">Name</th>
                         <th style="width:22%;">Designation</th>
-                        <th style="width:10%;" class="tc">Join Date</th>
                         <th style="width:14%;">Floor</th>
-                        @unless(hr_hide_section_line())<th style="width:15%;">Line</th>@endunless
+                        <th style="width:15%;">Line</th>
                         <th style="width:6%;" class="tc">In Time</th>
                         <th style="width:6%;" class="tc">Out Time</th>
                     </tr>
@@ -127,9 +126,8 @@
                             <td>{{ data_get($row, 'employee_id', 'N/A') }}</td>
                             <td>{{ data_get($row, 'name', 'N/A') }}</td>
                             <td>{{ data_get($row, 'designation', 'N/A') }}</td>
-                            <td class="tc">{{ optional(data_get($row, 'employee')?->joining_date)->format('d/m/Y') ?? '-' }}</td>
                             <td>{{ data_get($row, 'floor', 'N/A') }}</td>
-                            @unless(hr_hide_section_line())<td>{{ data_get($row, 'line', 'N/A') }}</td>@endunless
+                            <td>{{ data_get($row, 'line', 'N/A') }}</td>
                             <td class="tc">{{ $inTime ?: '0' }}</td>
                             <td class="tc">{{ $outTime ?: '0' }}</td>
                         </tr>
@@ -137,7 +135,7 @@
                 </tbody>
                 <tfoot>
                     <tr class="section-total-row">
-                        <td colspan="{{ ($isSingleDay ? 8 : 9) - (hr_hide_section_line() ? 1 : 0) }}">Section Total: {{ $sectionEmps->count() }}</td>
+                        <td colspan="{{ $isSingleDay ? 7 : 8 }}">Section Total: {{ $sectionEmps->count() }}</td>
                     </tr>
                 </tfoot>
             </table>

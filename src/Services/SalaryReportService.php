@@ -82,11 +82,7 @@ class SalaryReportService
             : (float) ($summary['totalOt'] ?? 0);
         $otAmount = round($otHours * $otRate, 2);
 
-        // totalAttendance excludes weekend/holiday days (unlike totalPresentAll, which
-        // also counts anyone who clocked in on a holiday) — the report shows Work Day
-        // and Holy Day as separate, non-overlapping columns, so they must not double-count
-        // the same date.
-        $present = (int) ($summary['totalAttendance'] ?? 0);
+        $present = (int) ($summary['totalPresentAll'] ?? 0);
         $absent  = (int) ($summary['totalAbsent'] ?? 0);
 
         $leaveDays          = (int) ($summary['totalLeave'] ?? 0);
@@ -159,13 +155,10 @@ class SalaryReportService
             $deductOther = (float) ($salaryReport['total_deduct'] ?? 0) - $knownDeduct;
         }
 
-        // Per-LeaveInfo code counts from Leave records within the period — approved
-        // only, consistent with EmployeeAttendanceService's own leave-day detection; a
-        // still-pending request shouldn't show up as a taken leave day here either.
+        // Per-LeaveInfo code counts from Leave records within the period
         $leavesByCode = [];
         $empLeaves = Leave::with('leaveType')
             ->where('employee_id', $emp->id)
-            ->where('status', 'approved')
             ->whereDate('leave_from', '<=', $to)
             ->whereDate('leave_to', '>=', $from)
             ->get();
@@ -190,16 +183,6 @@ class SalaryReportService
         $nightTotal  = (float) ($meal['night_total']  ?? 0);
         $dinnerTotal = (float) ($meal['dinner_total']  ?? 0);
         $mealTotal   = $tiffinTotal + $nightTotal + $dinnerTotal;
-
-        // Days within [from, to] the employee was actually employed — excludes
-        // 'not_employed' rows (post-exit, pre-join, or future — see
-        // EmployeeAttendanceService::getEmployeeAttendanceByDate()). Used by
-        // buildSalarySheetData() to prorate pay to whatever window is actually
-        // relevant for this employee (a mid-period join/exit, or a still-in-progress
-        // period), instead of assuming the full calendar month applies to everyone.
-        $employedDays = collect($attendancePack['attendance'] ?? [])
-            ->filter(fn ($row) => ($row['status_key'] ?? null) !== 'not_employed')
-            ->count();
 
         return [
             'gross'                => (float) ($salaryReport['gross'] ?? $sal['gross'] ?? 0),
@@ -243,7 +226,6 @@ class SalaryReportService
             'tiffin_eligible_days' => (int) ($meal['tiffin_eligible_days'] ?? 0),
             'night_eligible_days'  => (int) ($meal['night_eligible_days']  ?? 0),
             'dinner_eligible_days' => (int) ($meal['dinner_eligible_days']  ?? 0),
-            'employed_days'        => $employedDays,
         ];
     }
 
@@ -475,16 +457,6 @@ class SalaryReportService
         $totalMonthDays = (int) $periodStart->daysInMonth;
         $totalPeriodDays = (int) $periodStart->diffInDays($periodEnd) + 1;
 
-        // The report's own date range capped at today — a still-in-progress period
-        // (its end date hasn't happened yet) must not credit days that haven't
-        // occurred. A fully completed period is unaffected (today is already past
-        // periodEnd, so this equals $totalPeriodDays as normal).
-        $today = now()->startOfDay();
-        $effectiveEarnEnd = $periodEnd->copy()->startOfDay()->min($today);
-        $elapsedMonthDays = $effectiveEarnEnd->lt($periodStart->copy()->startOfDay())
-            ? 0
-            : (int) $periodStart->copy()->startOfDay()->diffInDays($effectiveEarnEnd) + 1;
-
         $dayMap = ['sunday' => 0, 'monday' => 1, 'tuesday' => 2, 'wednesday' => 3, 'thursday' => 4, 'friday' => 5, 'saturday' => 6];
         $weekendRaw = (string) (hr_factory('weekend') ?? 'Friday');
         $weekendNames = collect(preg_split('/\s*,\s*/', $weekendRaw))
@@ -576,8 +548,6 @@ class SalaryReportService
             'other_earn' => 0, 'gross' => 0, 'payable' => 0,
             'ot_hours' => 0, 'ot_rate' => 0, 'ot_total' => 0,
             'extra_facility' => 0, 'net' => 0, 'deduction_total' => 0,
-            'sfl_pay_day' => 0, 'sfl_ab' => 0, 'sfl_deduct_absent' => 0,
-            'sfl_total' => 0, 'sfl_net' => 0, 'sfl_payable' => 0,
         ];
         foreach ($leaveInfos as $li) {
             $grandBase['leave_' . strtoupper($li->code)] = 0;
@@ -610,6 +580,7 @@ class SalaryReportService
                 foreach ($secEmps as $emp) {
                     $sd = self::getEmployeeSalaryData($emp, $from, $to, $request, $employeeDataFn);
 
+                    $salaryTotal = $sd['basic'] + $sd['house_rent'] + $sd['medical'] + $sd['transport'] + $sd['food_allow'];
                     $otRate = (float) ($sd['ot_rate'] ?? 0);
                     $presentDays = (int) ($sd['present'] ?? 0);
                     $absentDays = (int) ($sd['absent'] ?? 0);
@@ -623,101 +594,19 @@ class SalaryReportService
                     $otAmount = (float) ($sd['ot'] ?? 0);
                     $extraFacility = (float) ($sd['extra_facility'] ?? 0);
 
-                    // $effectiveDays = days actually relevant to this employee within the
-                    // report's own date range: capped globally by $elapsedMonthDays (today,
-                    // for a still-in-progress period) and per-employee by
-                    // $sd['employed_days'] (their own join/exit dates, for anyone who
-                    // joined or resigned partway through it). This is the window Earn
-                    // Days, the salary proration, and the attendance-bonus eligibility
-                    // below are all measured against — never the full calendar month
-                    // unless the report period and the employee's own employment both
-                    // actually cover the whole thing.
+                    // Earn Days = Total Month Days - Total Absent. Post-exit/not-yet-employed
+                    // days don't count toward $absentDays (EmployeeAttendanceService tags
+                    // those 'not_employed', not 'absent', and excludes them from the total),
+                    // so they still won't reduce Earn Days or trigger a deduction below.
                     $unpaidDays = $absentDays;
-                    $employedDaysInPeriod = (int) ($sd['employed_days'] ?? $elapsedMonthDays);
+                    $earnDays   = max(0, $totalMonthDays - $unpaidDays);
 
-                    // Normalize real calendar employed-days onto the standard 30-day
-                    // payroll scale before capping — a 31-day month must not let "employed
-                    // all but 1 day" (e.g. joined the 2nd) silently round up to a full
-                    // 30/30 payable window just because 30 real days happens to already
-                    // hit $deductionMonthDays. Comparing raw day-counts against the fixed
-                    // 30-day cap can't catch that gap: 30 employed-days out of a 31-day
-                    // month and 30 employed-days out of a 30-day month are indistinguishable
-                    // as plain counts. Scaling first (30 * employedDays/totalMonthDays) is
-                    // what actually surfaces the missing day.
-                    $normalizedEmployedDays = $totalMonthDays > 0
-                        ? (int) round($employedDaysInPeriod * $deductionMonthDays / $totalMonthDays)
-                        : $employedDaysInPeriod;
-
-                    $effectiveDays = min($elapsedMonthDays, $normalizedEmployedDays, $deductionMonthDays);
-                    $earnDays = max(0, $effectiveDays - $unpaidDays);
-
-                    // Attendance Bonus requires a genuinely full, completed month for this
-                    // employee — a partial view (still-in-progress period, or a mid-period
-                    // join/exit) never qualifies, regardless of how few/no absences there
-                    // were within whatever partial window was actually covered. The "full
-                    // month" threshold is capped at $deductionMonthDays too, since
-                    // $effectiveDays itself never exceeds it (a 31-day calendar month must
-                    // not be treated as a partial month just because payroll uses 30 days).
-                    if ($effectiveDays < min($totalMonthDays, $deductionMonthDays)) {
-                        $attBonus = 0.0;
-                    }
-
-                    // Absent Amt: real absence only, at the compliance-mode day-rate — the
-                    // literal deduction for days actually marked Absent within the window
-                    // above (never for days outside it, e.g. after a resignation or before
-                    // today in an in-progress month — those simply aren't part of the paid
-                    // window at all, see $proratedSalaryTotal below, rather than being
-                    // deducted as if they were absences).
                     $absentBase   = self::complianceBase($factoryNo, (float) $sd['basic'], (float) $sd['gross']);
-                    $absentPerDay = $deductionMonthDays > 0 ? ($absentBase / $deductionMonthDays) : 0;
-                    $deductAbsent = $unpaidDays > 0 ? round($absentPerDay * $unpaidDays, 2) : 0;
+                    $deductAbsent = $unpaidDays > 0 ? round(($absentBase / $deductionMonthDays) * $unpaidDays, 2) : 0;
 
-                    $salaryTotal = $sd['basic'] + $sd['house_rent'] + $sd['medical'] + $sd['transport'] + $sd['food_allow'];
-
-                    // Prorate the salary components themselves to $effectiveDays (out of
-                    // the standard 30-day payroll month) — this is what makes a 10-day
-                    // report correctly show ~10/30 of a full month's pay instead of the
-                    // full month minus a deduction for the other ~20 days. Present days
-                    // within that window are paid at the same day-rate; Absent Amt above
-                    // is subtracted on top for the days marked Absent within it.
-                    $salaryPerDay        = $deductionMonthDays > 0 ? ($salaryTotal / $deductionMonthDays) : 0;
-                    $proratedSalaryTotal = round($salaryPerDay * $effectiveDays, 2);
-
-                    $payableSalary  = max(0, ($proratedSalaryTotal + $attBonus + $wphAmount + $otherEarn) - $deductAbsent);
+                    $payableSalary  = max(0, ($salaryTotal + $attBonus + $wphAmount + $otherEarn) - $deductAbsent);
                     $deductionTotal = (float) ($sd['total_deduct'] ?? 0) + $deductAbsent;
                     $netSalary      = max(0, $payableSalary + $otAmount + $extraFacility - ($loan + $tax + $stamp + $deductOther));
-
-                    // SFL-layout-only figures (Salary Sheet print): Total Salary = Gross -
-                    // Absent Amt TK + Att Bonus + Other Allowance; Net Salary = Total Salary
-                    // + OT-Amount; Payable = Net Salary - Advance Paid - Revenue (stamp).
-                    // These are separate from $salaryTotal/$payableSalary/$netSalary above,
-                    // which the non-SFL detailed salary sheet layout depends on — and from
-                    // $earnDays/$unpaidDays above, which are also shared with it.
-                    //
-                    // Two different things, two different treatments — a mid-period
-                    // join/resignation gap is NOT an absence (the employee wasn't marked
-                    // absent, they simply weren't employed yet/anymore), so it must not show
-                    // up as Absent Day or go through the Absent Amt deduction. Instead the
-                    // gap is captured by prorating Gross itself against the actual calendar
-                    // month length ($totalMonthDays) — a fully-employed, zero-absence
-                    // employee is paid full Gross regardless of a 28/30/31-day month, while a
-                    // partial-month joiner/leaver gets exactly their employed fraction. A real
-                    // marked absence (while actually employed) is deducted separately, at the
-                    // standard $deductionMonthDays(30) day-rate, same as elsewhere.
-                    // WOP (Without Pay leave) is the one leave type that isn't paid — it's
-                    // deducted exactly like a real absence, at the same day-rate. Every
-                    // other leave type (CL/SL/EL/FL/ML/GL/...) is paid and never reduces
-                    // Pay Day or Total Salary.
-                    $wopDays          = (int) ($sd['leaves_by_code']['WOP'] ?? 0);
-                    $sflUnpaidDays    = $absentDays + $wopDays;
-                    $sflProratedGross = $totalMonthDays > 0
-                        ? round($sd['gross'] * $employedDaysInPeriod / $totalMonthDays, 2)
-                        : $sd['gross'];
-                    $sflPayDay        = max(0, $employedDaysInPeriod - $sflUnpaidDays);
-                    $sflDeductAbsent  = $sflUnpaidDays > 0 ? round($absentPerDay * $sflUnpaidDays, 2) : 0;
-                    $sflTotalSalary   = max(0, $sflProratedGross - $sflDeductAbsent + $attBonus + $extraFacility);
-                    $sflNetSalary     = $sflTotalSalary + $otAmount;
-                    $sflPayable     = max(0, $sflNetSalary - $loan - $stamp);
 
                     $row = [
                         'emp' => $emp,
@@ -754,12 +643,6 @@ class SalaryReportService
                         'extra_facility' => $extraFacility,
                         'net' => $netSalary,
                         'deduction_total' => $deductionTotal,
-                        'sfl_pay_day' => $sflPayDay,
-                        'sfl_ab' => $absentDays,
-                        'sfl_deduct_absent' => $sflDeductAbsent,
-                        'sfl_total' => $sflTotalSalary,
-                        'sfl_net' => $sflNetSalary,
-                        'sfl_payable' => $sflPayable,
                     ];
                     foreach ($leaveInfos as $li) {
                         $code = strtoupper($li->code);
@@ -791,111 +674,7 @@ class SalaryReportService
             'weekendCount' => $weekendCount,
             'otherHolidayCount' => $otherHolidayCount,
             'inWords' => self::numberToWords((int) round($grand['net'])),
-            'sflInWords' => self::numberToWords((int) round($grand['sfl_payable'])),
             'groupBy' => $groupBy,
-        ];
-    }
-
-    /**
-     * Suhana Fashions Ltd's own fixed bucketing for the "Salary Summary SFL"
-     * report — the company's own badge/ID-card numbering convention, where every
-     * employee_id was assigned out of a fixed per-category block (1000-1999 =
-     * Management Staff, 2000-2999 = Staff, 3000-3999 = Cutting, ... 12000-12999 =
-     * Admin). This is the company's real, authoritative grouping: hr_employees'
-     * department_id/classification_id fields are filled in inconsistently (e.g.
-     * most "Iron Man"-designation employees are logged under the Sewing
-     * department, not a dedicated "Iron" department — there isn't one — but they
-     * all carry employee_id 6001-6019, the company's own Iron block), so this
-     * report deliberately buckets by employee_id instead of those fields. NOT one
-     * of the generic Group By axes — hardcoded to match the company's fixed
-     * report layout/order.
-     */
-    private const SFL_FIXED_BUCKETS = [
-        1000  => 'Management Staff',
-        2000  => 'Staff',
-        3000  => 'Cutting',
-        4000  => 'Sewing Operator',
-        5000  => 'Embroidery',
-        6000  => 'Iron',
-        7000  => 'Quality',
-        8000  => 'Finishing',
-        9000  => 'Learner',
-        10000 => 'Sample',
-        11000 => 'Jacquard',
-        12000 => 'Admin',
-    ];
-
-    /**
-     * employee_id -> its fixed bucket code, by which 1000-wide block it falls in
-     * (1005 -> 1000, 6019 -> 6000, 12010 -> 12000, ...). Anything non-numeric or
-     * outside the company's defined 1000-12999 badge range folds into Admin
-     * (12000) rather than being dropped or shown under a made-up label.
-     */
-    public static function sflSummaryBucketCodeFor(?string $employeeId): int
-    {
-        $numeric = (int) preg_replace('/\D/', '', (string) $employeeId);
-        $code = intdiv($numeric, 1000) * 1000;
-
-        return array_key_exists($code, self::SFL_FIXED_BUCKETS) ? $code : 12000;
-    }
-
-    /**
-     * Aggregated rows for the "Salary Summary SFL" report — reuses the SFL Salary
-     * Sheet's own per-employee figures (buildSalarySheetData with groupBy 'none',
-     * so every employee is computed once) and re-buckets them by employee_id into
-     * the company's fixed Management Staff / Staff / Department rows via
-     * sflSummaryBucketCodeFor(). Every one of the 12 fixed rows is always present
-     * (even with zero employees), so the printed report always matches the
-     * company's fixed template/order.
-     */
-    public static function buildSflSalarySummaryData(
-        $employees,
-        string $from,
-        string $to,
-        $request
-    ): array {
-        $flat = self::buildSalarySheetData($employees, $from, $to, $request, collect(), 'none');
-        $allRows = $flat['sheetRows'][0]['rows'] ?? [];
-
-        $emptyTotals = [
-            'emp' => 0, 'basic' => 0, 'gross' => 0, 'total' => 0,
-            'ot_hours' => 0, 'ot_amount' => 0, 'net' => 0,
-            'advance' => 0, 'revenue' => 0, 'payable' => 0,
-        ];
-
-        $buckets = [];
-        foreach (self::SFL_FIXED_BUCKETS as $code => $label) {
-            $buckets[$code] = ['label' => $label] + $emptyTotals;
-        }
-
-        foreach ($allRows as $row) {
-            $emp = $row['emp'];
-            $code = self::sflSummaryBucketCodeFor($emp->employee_id);
-
-            $buckets[$code]['emp']++;
-            $buckets[$code]['basic']     += (float) $row['basic'];
-            $buckets[$code]['gross']     += (float) $row['gross'];
-            $buckets[$code]['total']     += (float) $row['sfl_total'];
-            $buckets[$code]['ot_hours']  += (float) $row['ot_hours'];
-            $buckets[$code]['ot_amount'] += (float) $row['ot_total'];
-            $buckets[$code]['net']       += (float) $row['sfl_net'];
-            $buckets[$code]['advance']   += (float) $row['loan'];
-            $buckets[$code]['revenue']   += (float) $row['stamp'];
-            $buckets[$code]['payable']   += (float) $row['sfl_payable'];
-        }
-
-        ksort($buckets);
-
-        $grandTotals = $emptyTotals;
-        foreach ($buckets as $row) {
-            foreach ($grandTotals as $k => $v) {
-                $grandTotals[$k] += $row[$k];
-            }
-        }
-
-        return [
-            'summaryRows' => $buckets,
-            'grandTotals' => $grandTotals,
         ];
     }
 

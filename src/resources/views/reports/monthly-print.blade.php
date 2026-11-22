@@ -69,8 +69,8 @@
 @endphp
 
 <div class="head">
-    @if(!blank(report_logo_url()))
-        <img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+    @if(!blank(general()->logo()))
+        <img src="{{ asset(general()->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
     @endif
     <h3>{{ hr_factory('name') ?? 'Company Name' }}</h3>
     <div>{{ hr_factory('address') ?? '' }}</div>
@@ -99,7 +99,7 @@
                 <th>Emp. ID</th>
                 <th>Name</th>
                 <th>Department</th>
-                @unless(hr_hide_section_line())<th>Section</th>@endunless
+                <th>Section</th>
                 <th>Join Date</th>
                 <th>Contact</th>
                 <th>Classification</th>
@@ -115,7 +115,7 @@
                     <td>{{ $row['employee_id'] }}</td>
                     <td>{{ $row['name'] }}</td>
                     <td>{{ $row['department'] }}</td>
-                    @unless(hr_hide_section_line())<td>{{ $row['section'] }}</td>@endunless
+                    <td>{{ $row['section'] }}</td>
                     <td>{{ $row['join_date'] }}</td>
                     <td>{{ $row['contact'] }}</td>
                     <td>{{ $row['classification'] }}</td>
@@ -136,7 +136,7 @@
             <tr>
                 <th>SL</th>
                 <th>Department</th>
-                @unless(hr_hide_section_line())<th>Section</th>@endunless
+                <th>Section</th>
                 <th>Classification</th>
                 <th>Designation</th>
                 <th>Total Employees</th>
@@ -148,19 +148,19 @@
                 <tr>
                     <td class="text-center">{{ $loop->iteration }}</td>
                     <td>{{ $row['department'] }}</td>
-                    @unless(hr_hide_section_line())<td>{{ $row['section'] }}</td>@endunless
+                    <td>{{ $row['section'] }}</td>
                     <td>{{ $row['classification'] }}</td>
                     <td>{{ $row['designation'] }}</td>
                     <td class="text-center">{{ $row['total_employees'] }}</td>
                     <td class="text-right">{{ $fmtMoney($row['total_gross_salary']) }}</td>
                 </tr>
             @empty
-                <tr><td colspan="{{ hr_hide_section_line() ? 6 : 7 }}" class="text-center">No data found.</td></tr>
+                <tr><td colspan="7" class="text-center">No data found.</td></tr>
             @endforelse
         </tbody>
     </table>
-@elseif($reportType === 'migration' || str_starts_with($reportType, 'separation-'))
-    <div class="sub"><strong>Employee Separation Report{{ ($data['separation_type'] ?? null) ? ' (' . $reportTypeLabel . ')' : '' }} - {{ $fromLabel }} To {{ $toLabel }}</strong></div>
+@elseif($reportType === 'migration')
+    <div class="sub"><strong>Employee Migration Report-{{ $fromLabel }} To {{ $toLabel }}</strong></div>
     @forelse($groups as $groupKey => $groupRows)
     @if($groupBy !== 'none')
         <div class="section-title">{{ $groupLabel((string) $groupKey) }}</div>
@@ -172,10 +172,10 @@
                 <th>Emp. ID</th>
                 <th>Name</th>
                 <th>Department</th>
-                @unless(hr_hide_section_line())<th>Section</th>@endunless
+                <th>Section</th>
                 <th>Designation</th>
-                <th>Separation Type</th>
-                <th>Exit Date</th>
+                <th>Migration Type</th>
+                <th>Migration Date</th>
                 <th>Remarks</th>
             </tr>
         </thead>
@@ -186,7 +186,7 @@
                     <td>{{ $row['employee_id'] }}</td>
                     <td>{{ $row['name'] }}</td>
                     <td>{{ $row['department'] }}</td>
-                    @unless(hr_hide_section_line())<td>{{ $row['section'] }}</td>@endunless
+                    <td>{{ $row['section'] }}</td>
                     <td>{{ $row['designation'] }}</td>
                     <td>{{ $row['migration_type'] }}</td>
                     <td>{{ $row['migration_date'] }}</td>
@@ -198,12 +198,6 @@
     @empty
         <p style="text-align:center;color:#888;padding:12px 0;">No data found.</p>
     @endforelse
-    @if(! empty($data['separation_counts']))
-        <table class="table-report" style="width:auto;margin-top:8px;">
-            <thead><tr>@foreach($data['separation_counts'] as $label => $n)<th>{{ $label }}</th>@endforeach<th>Total</th></tr></thead>
-            <tbody><tr>@foreach($data['separation_counts'] as $n)<td class="text-center">{{ $n }}</td>@endforeach<td class="text-center"><strong>{{ $data['separation_counts']->sum() }}</strong></td></tr></tbody>
-        </table>
-    @endif
 @elseif($reportType === 'long-absent')
     <div class="sub"><strong>Long absent Report ({{ $fromLabel }} To {{ $toLabel }})</strong></div>
     @forelse($groups as $groupKey => $groupRows)
@@ -219,7 +213,7 @@
                 <th>DOJ</th>
                 <th>Designation</th>
                 <th>Department</th>
-                @unless(hr_hide_section_line())<th>Section</th>@endunless
+                <th>Section</th>
                 <th>Absent Days</th>
                 <th>Absent Date</th>
                 <th>Remarks</th>
@@ -234,7 +228,7 @@
                     <td>{{ $row['doj'] }}</td>
                     <td>{{ $row['designation'] }}</td>
                     <td>{{ $row['department'] }}</td>
-                    @unless(hr_hide_section_line())<td>{{ $row['section'] }}</td>@endunless
+                    <td>{{ $row['section'] }}</td>
                     <td class="text-center">{{ $row['absent_days'] }}</td>
                     <td>{{ $row['absent_date'] }}</td>
                     <td>{{ $row['remarks'] }}</td>
@@ -278,12 +272,12 @@
                 <th>Name</th>
                 <th>Service Length</th>
                 <th>Department</th>
-                @unless(hr_hide_section_line())<th>Section</th>@endunless
-                @unless(hr_hide_section_line())<th>Sub-Section</th>@endunless
+                <th>Section</th>
+                <th>Sub-Section</th>
                 <th>Designation</th>
                 <th>Grade</th>
                 <th>Classification</th>
-                @unless(hr_hide_section_line())<th>Line/ Block</th>@endunless
+                <th>Line/ Block</th>
                 <th>Join Date</th>
                 <th>Last Inc Date</th>
                 <th>Last Inc Value</th>
@@ -301,12 +295,12 @@
                     <td>{{ $row['name'] }}</td>
                     <td>{{ $row['service_length'] }}</td>
                     <td>{{ $row['department'] }}</td>
-                    @unless(hr_hide_section_line())<td>{{ $row['section'] }}</td>@endunless
-                    @unless(hr_hide_section_line())<td>{{ $row['sub_section'] }}</td>@endunless
+                    <td>{{ $row['section'] }}</td>
+                    <td>{{ $row['sub_section'] }}</td>
                     <td>{{ $row['designation'] }}</td>
                     <td>{{ $row['grade'] }}</td>
                     <td>{{ $row['classification'] }}</td>
-                    @unless(hr_hide_section_line())<td>{{ $row['line_block'] }}</td>@endunless
+                    <td>{{ $row['line_block'] }}</td>
                     <td>{{ $row['join_date'] }}</td>
                     <td>{{ $row['last_inc_date'] }}</td>
                     <td class="text-right">{{ $fmtMoney($row['last_inc_value']) }}</td>
@@ -335,12 +329,12 @@
                 <th>Name</th>
                 <th>Service Length</th>
                 <th>Department</th>
-                @unless(hr_hide_section_line())<th>Section</th>@endunless
-                @unless(hr_hide_section_line())<th>Sub-Section</th>@endunless
+                <th>Section</th>
+                <th>Sub-Section</th>
                 <th>Designation</th>
                 <th>Grade</th>
                 <th>Classification</th>
-                @unless(hr_hide_section_line())<th>Line/ Block</th>@endunless
+                <th>Line/ Block</th>
                 <th>Join Date</th>
                 <th>Last Inc Date</th>
                 <th>Last Inc Value</th>
@@ -360,12 +354,12 @@
                     <td>{{ $row['name'] }}</td>
                     <td>{{ $row['service_length'] }}</td>
                     <td>{{ $row['department'] }}</td>
-                    @unless(hr_hide_section_line())<td>{{ $row['section'] }}</td>@endunless
-                    @unless(hr_hide_section_line())<td>{{ $row['sub_section'] }}</td>@endunless
+                    <td>{{ $row['section'] }}</td>
+                    <td>{{ $row['sub_section'] }}</td>
                     <td>{{ $row['designation'] }}</td>
                     <td>{{ $row['grade'] }}</td>
                     <td>{{ $row['classification'] }}</td>
-                    @unless(hr_hide_section_line())<td>{{ $row['line_block'] }}</td>@endunless
+                    <td>{{ $row['line_block'] }}</td>
                     <td>{{ $row['join_date'] }}</td>
                     <td>{{ $row['last_inc_date'] }}</td>
                     <td class="text-right">{{ $fmtMoney($row['last_inc_value']) }}</td>
@@ -385,7 +379,7 @@
     <table class="table-report">
         <tbody>
             <tr class="summary-row">
-                <td colspan="{{ hr_hide_section_line() ? 12 : 15 }}">Grand Total</td>
+                <td colspan="15">Grand Total</td>
                 <td class="text-right">Employee: {{ $data['summary']['employee_count'] ?? 0 }}</td>
                 <td class="text-right">{{ $fmtMoney($data['summary']['total_increment_value'] ?? 0) }}</td>
                 <td class="text-right">{{ $fmtMoney($data['summary']['total_final_gross'] ?? 0) }}</td>

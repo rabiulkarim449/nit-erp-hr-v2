@@ -44,6 +44,8 @@
 <div class="flex-grow-1 p-3">
 
     {{-- Alerts --}}
+    @if(session('success'))<div class="alert alert-success alert-dismissible fade show"><button type="button" class="close" data-dismiss="alert">&times;</button>{{ session('success') }}</div>@endif
+    @if(session('error'))<div class="alert alert-danger alert-dismissible fade show"><button type="button" class="close" data-dismiss="alert">&times;</button>{{ session('error') }}</div>@endif
 
     {{-- Header Card --}}
     <div class="card mb-3">
@@ -64,16 +66,10 @@
                         <span><i class="fa-solid fa-building me-1"></i> {{ optional($employee->department)->name ?? '—' }}</span>
                         <span><i class="fa-solid fa-briefcase me-1"></i> {{ optional($employee->designation)->name ?? '—' }}</span>
                         <span><i class="fa-solid fa-calendar-check me-1"></i> Join: {{ optional($employee->joining_date)->format('d M Y') ?? $employee->join_date ?? '—' }}</span>
-                        @if($employee->serviceTimeText())
-                            <span><i class="fa-solid fa-hourglass-half me-1"></i> {{ $employee->serviceTimeText() }}</span>
-                        @endif
-                        @if($probation = $employee->probationStatus())
-                            <span class="badge badge-{{ $probation === 'Confirmed' ? 'success' : 'warning' }} status-badge">{{ $probation }}</span>
-                        @endif
                         @php
                             $statusLabel = $employee->status ?? 'regular';
                             $statusColor = match(strtolower($statusLabel)) {
-                                'lefty','resign','termination','transfer' => 'danger',
+                                'lefty','resign','transfer' => 'danger',
                                 default => 'success',
                             };
                         @endphp
@@ -84,8 +80,8 @@
                     </div>
                 </div>
                 <div class="d-flex align-items-center" style="gap: 8px;">
-                    <a href="{{ route('hr-center.employees.index') }}" class="btn btn-sm ui-act ui-act-back" title="Back"><i class="fa-solid fa-arrow-left"></i> Back</a>
-                    {{-- <a href="{{ route('hr-center.employees.increments.page', $employee->id) }}" class="btn btn-sm btn-icon ui-act ui-act-edit" title="Edit Salary History"><i class="fa-solid fa-pen-to-square"></i></a> --}}
+                    <a href="{{ route('hr-center.employees.index') }}" class="btn btn-light btn-sm"><i class="fa-solid fa-arrow-left me-1"></i> Back</a>
+                    {{-- <a href="{{ route('hr-center.employees.increments.page', $employee->id) }}" class="btn btn-outline-secondary btn-sm" title="Edit Salary History"><i class="fa-solid fa-pen-to-square"></i></a> --}}
                 </div>
             </div>
         </div>
@@ -114,11 +110,9 @@
 
             {{-- ===== TAB 1: PROFILE ===== --}}
             <div class="tab-pane active tab-section" id="tab-profile">
-                @include('hr::employees.partials.overview', ['perf' => \ME\Hr\Services\EmployeePerformance::for($employee)])
-
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="section-title mb-0">Employee Profile</div>
-                    {{-- <a href="javascript:void(0)" class="btn btn-sm ui-act ui-act-edit" data-toggle="modal" data-target="#EditEmployeeModal_{{ $employee->id }}" title="Edit"><i class="fa-solid fa-pen-to-square"></i> Edit</a> --}}
+                    {{-- <a href="javascript:void(0)" class="btn btn-outline-primary btn-sm" data-toggle="modal" data-target="#EditEmployeeModal_{{ $employee->id }}"><i class="fa-solid fa-pen me-1"></i> Edit</a> --}}
                 </div>
                 <div class="row">
                     <div class="col-md-6">
@@ -161,7 +155,7 @@
             <div class="tab-pane tab-section" id="tab-basic-info">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="section-title mb-0">Personal Information</div>
-                    {{-- <a href="javascript:void(0)" class="btn btn-sm ui-act ui-act-edit" data-toggle="modal" data-target="#BasicInfoModal_{{ $employee->id }}" title="Edit"><i class="fa-solid fa-pen-to-square"></i> Edit</a> --}}
+                    {{-- <a href="javascript:void(0)" class="btn btn-outline-primary btn-sm" data-toggle="modal" data-target="#BasicInfoModal_{{ $employee->id }}"><i class="fa-solid fa-pen me-1"></i> Edit</a> --}}
                 </div>
                 @php
                     $bi = $employee->basicInfo;
@@ -206,7 +200,7 @@
             <div class="tab-pane tab-section" id="tab-address">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="section-title mb-0">Address Information</div>
-                    {{-- <a href="javascript:void(0)" class="btn btn-sm ui-act ui-act-edit" data-toggle="modal" data-target="#AddressModal_{{ $employee->id }}" title="Edit"><i class="fa-solid fa-pen-to-square"></i> Edit</a> --}}
+                    {{-- <a href="javascript:void(0)" class="btn btn-outline-primary btn-sm" data-toggle="modal" data-target="#AddressModal_{{ $employee->id }}"><i class="fa-solid fa-pen me-1"></i> Edit</a> --}}
                 </div>
                 @php
                     $perm = $employee->permanentAddress;
@@ -242,7 +236,7 @@
             <div class="tab-pane tab-section" id="tab-nominee">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="section-title mb-0">Nominee Information</div>
-                    {{-- <a href="javascript:void(0)" class="btn btn-sm ui-act ui-act-edit" data-toggle="modal" data-target="#NomineeModal_{{ $employee->id }}" title="Edit"><i class="fa-solid fa-pen-to-square"></i> Edit</a> --}}
+                    {{-- <a href="javascript:void(0)" class="btn btn-outline-primary btn-sm" data-toggle="modal" data-target="#NomineeModal_{{ $employee->id }}"><i class="fa-solid fa-pen me-1"></i> Edit</a> --}}
                 </div>
                 @php
                     $nom = $employee->nomineeRecord;
@@ -288,7 +282,7 @@
             <div class="tab-pane tab-section" id="tab-age">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="section-title mb-0">Age Verification</div>
-                    {{-- <a href="javascript:void(0)" class="btn btn-sm ui-act ui-act-edit" data-toggle="modal" data-target="#AgeModal_{{ $employee->id }}" title="Edit"><i class="fa-solid fa-pen-to-square"></i> Edit</a> --}}
+                    {{-- <a href="javascript:void(0)" class="btn btn-outline-primary btn-sm" data-toggle="modal" data-target="#AgeModal_{{ $employee->id }}"><i class="fa-solid fa-pen me-1"></i> Edit</a> --}}
                 </div>
                 @php
                     $av = $employee->ageVerification;
@@ -310,7 +304,7 @@
             <div class="tab-pane tab-section" id="tab-salary">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="section-title mb-0">Salary Information</div>
-                    {{-- <a href="javascript:void(0)" class="btn btn-sm ui-act ui-act-edit" data-toggle="modal" data-target="#SalaryModal_{{ $employee->id }}" title="Edit"><i class="fa-solid fa-pen-to-square"></i> Edit</a> --}}
+                    {{-- <a href="javascript:void(0)" class="btn btn-outline-primary btn-sm" data-toggle="modal" data-target="#SalaryModal_{{ $employee->id }}"><i class="fa-solid fa-pen me-1"></i> Edit</a> --}}
                 </div>
                 @php
                     $si = $employee->salaryInfo;
@@ -350,7 +344,7 @@
             <div class="tab-pane tab-section" id="tab-leaves">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="section-title mb-0">Leave Records</div>
-                    <a href="{{ route('hr-center.employees.leaves.page', $employee->id) }}" class="btn btn-sm ui-act ui-act-edit" title="Manage"><i class="fa-solid fa-pen-to-square"></i> Manage</a>
+                    <a href="{{ route('hr-center.employees.leaves.page', $employee->id) }}" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-pen me-1"></i> Manage</a>
                 </div>
 
                 {{-- Leave Summary --}}
@@ -410,7 +404,7 @@
             <div class="tab-pane tab-section" id="tab-increments">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="section-title mb-0">Salary Increment History</div>
-                    <a href="{{ route('hr-center.employees.increments.page', $employee->id) }}" class="btn btn-sm ui-act ui-act-edit" title="Manage"><i class="fa-solid fa-pen-to-square"></i> Manage</a>
+                    <a href="{{ route('hr-center.employees.increments.page', $employee->id) }}" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-pen me-1"></i> Manage</a>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-bordered table-sm">
@@ -441,18 +435,13 @@
                         @endif
                     </table>
                 </div>
-
-                <div class="section-title mb-3 mt-4">Monthly Salary <small class="text-muted text-normal">(from the first month with attendance — same figures as the salary sheet)</small></div>
-                <div id="monthly-salaries" data-url="{{ route('hr-center.employees.monthly-salaries', $employee->id) }}">
-                    <div class="text-center text-muted py-3"><i class="fa-solid fa-spinner fa-spin"></i> Loading monthly salary…</div>
-                </div>
             </div>
 
             {{-- ===== TAB 9: ADVANCE / TRANSACTIONS ===== --}}
             <div class="tab-pane tab-section" id="tab-transactions">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="section-title mb-0">Advance Salary & Transactions</div>
-                    <a href="{{ route('hr-center.employees.earnings.page', $employee->id) }}" class="btn btn-sm ui-act ui-act-edit" title="Manage"><i class="fa-solid fa-pen-to-square"></i> Manage</a>
+                    <a href="{{ route('hr-center.employees.earnings.page', $employee->id) }}" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-pen me-1"></i> Manage</a>
                 </div>
 
                 {{-- Summary Cards --}}
@@ -513,7 +502,7 @@
             <div class="tab-pane tab-section" id="tab-documents">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="section-title mb-0">Documents</div>
-                    <a href="{{ route('hr-center.employees.documents.page', $employee->id) }}" class="btn btn-sm ui-act ui-act-import" title="Upload / Manage"><i class="fa-solid fa-file-import"></i> Upload / Manage</a>
+                    <a href="{{ route('hr-center.employees.documents.page', $employee->id) }}" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-upload me-1"></i> Upload / Manage</a>
                 </div>
                 @if($documents->isEmpty())
                     <div class="text-center text-muted py-4"><i class="fa-solid fa-folder-open fa-2x mb-2 d-block"></i>No documents uploaded.</div>
@@ -538,7 +527,7 @@
                                     </div>
                                     <div class="p-2">
                                         <div class="small text-truncate" title="{{ $doc->file_name }}">{{ $doc->file_name }}</div>
-                                        <a href="{{ $doc->url ?? asset('storage/'.$doc->file_path) }}" target="_blank" class="btn btn-sm mt-1 w-100 ui-act ui-act-view" style="font-size:11px" title="View"><i class="fa-solid fa-eye"></i> View</a>
+                                        <a href="{{ $doc->url ?? asset('storage/'.$doc->file_path) }}" target="_blank" class="btn btn-outline-secondary btn-sm mt-1 w-100" style="font-size:11px"><i class="fa-solid fa-eye"></i> View</a>
                                     </div>
                                 </div>
                             </div>
@@ -556,8 +545,8 @@
                     <form method="get" action="{{ route('hr-center.employees.show', $employee->id) }}" class="d-flex align-items-center" style="gap:6px">
                         <input type="hidden" name="_anchor" value="tab-attendance">
                         <input type="month" name="att_month" value="{{ request('att_month', now()->format('Y-m')) }}" class="form-control form-control-sm" style="width:160px">
-                        <button type="submit" class="btn btn-sm btn-icon ui-act ui-act-filter" title="Filter"><i class="fa-solid fa-filter"></i></button>
-                        <a href="{{ route('hr-center.employees.show', $employee->id) }}" class="btn btn-sm btn-icon ui-act ui-act-reset" title="Reset"><i class="fa-solid fa-rotate-left"></i></a>
+                        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+                        <a href="{{ route('hr-center.employees.show', $employee->id) }}" class="btn btn-sm btn-light">Reset</a>
                     </form>
                 </div>
 
@@ -767,13 +756,6 @@
 @push('js')
 <script>
 (function () {
-    // Monthly Salary (Salary History tab) is computed per month since joining - load it only when the tab is opened.
-    $('#empTabs a[href="#tab-increments"]').one('shown.bs.tab', function () {
-        var box = $('#monthly-salaries');
-        $.get(box.data('url')).done(function (html) { box.html(html); })
-            .fail(function () { box.html('<div class="text-center text-danger py-3">Could not load monthly salary.</div>'); });
-    });
-
     // Restore active tab from URL hash or anchor param
     var hash = window.location.hash;
     if (!hash) {

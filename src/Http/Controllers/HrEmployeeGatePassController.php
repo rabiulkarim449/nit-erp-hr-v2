@@ -12,16 +12,12 @@ use ME\Hr\Models\HrEmployeeGatePass;
 class HrEmployeeGatePassController extends Controller
 {
     private const REASONS = [
-        'ব্যক্তিগত কাজ',
-        'চিকিৎসা / জরুরী প্রয়োজন',
-        'অফিসিয়াল কাজ',
-        'ব্যাংক সংক্রান্ত কাজ',
-        'পারিবারিক জরুরী প্রয়োজন',
-        'মিটিং / প্রশিক্ষণ',
-        'ক্রয় সংক্রান্ত কাজ',
-        'সরকারি অফিসের কাজ',
-        'বাসা/বাড়ির কাজ',
-        'অন্যান্য',
+        'Personal Work',
+        'Medical / Emergency',
+        'Official Work',
+        'Bank Work',
+        'Family Emergency',
+        'Others',
     ];
 
     public function index(Request $request)
@@ -59,23 +55,18 @@ class HrEmployeeGatePassController extends Controller
             'employee_id'      => 'required|exists:hr_employees,id',
             'date'             => 'required|date',
             'out_time'         => 'required|date_format:H:i',
-            'in_time'          => 'nullable|date_format:H:i',
+            'in_time'          => 'required|date_format:H:i',
             'duration_minutes' => 'nullable|integer|min:1',
             'reason'           => 'required|string|max:100',
             'remarks'          => 'nullable|string|max:1000',
         ]);
 
         $outTime = Carbon::parse($validated['date'] . ' ' . $validated['out_time']);
-
-        $inTime = null;
-        if (!empty($validated['in_time'])) {
-            $inTime = Carbon::parse($validated['date'] . ' ' . $validated['in_time']);
-            if ($inTime->lte($outTime)) {
-                $inTime->addDay(); // gate pass crosses midnight
-            }
+        $inTime  = Carbon::parse($validated['date'] . ' ' . $validated['in_time']);
+        if ($inTime->lte($outTime)) {
+            $inTime->addDay(); // gate pass crosses midnight
         }
-
-        $duration = $validated['duration_minutes'] ?? ($inTime ? (int) $outTime->diffInMinutes($inTime) : 0);
+        $duration = $validated['duration_minutes'] ?? (int) $outTime->diffInMinutes($inTime);
 
         $gatePass = HrEmployeeGatePass::create([
             'pass_no'          => $this->nextPassNo(),
@@ -99,7 +90,7 @@ class HrEmployeeGatePassController extends Controller
 
         $validated = $request->validate([
             'out_time'         => 'required|date',
-            'in_time'          => 'nullable|date|after:out_time',
+            'in_time'          => 'required|date|after:out_time',
             'duration_minutes' => 'nullable|integer|min:1',
             'reason'           => 'required|string|max:100',
             'remarks'          => 'nullable|string|max:1000',
@@ -107,8 +98,8 @@ class HrEmployeeGatePassController extends Controller
         ]);
 
         $outTime  = Carbon::parse($validated['out_time']);
-        $inTime   = !empty($validated['in_time']) ? Carbon::parse($validated['in_time']) : null;
-        $duration = $validated['duration_minutes'] ?? ($inTime ? (int) $outTime->diffInMinutes($inTime) : $gatePass->duration_minutes);
+        $inTime   = Carbon::parse($validated['in_time']);
+        $duration = $validated['duration_minutes'] ?? (int) $outTime->diffInMinutes($inTime);
 
         $gatePass->update([
             'out_time'         => $outTime,

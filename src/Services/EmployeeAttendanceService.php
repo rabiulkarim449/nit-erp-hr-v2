@@ -10,15 +10,13 @@ use ME\Hr\Models\HrRegularToWeekend as RegularToWeekend;
 class EmployeeAttendanceService
 {
     /**
-     * OT only starts counting once the employee has worked past shift end by AT LEAST
-     * the configured grace period ("OT Count After Shift End (min)") — it's a minimum
-     * threshold, not a per-day deduction. E.g. a 40-minute grace means leaving 39
-     * minutes late shows 0 OT, but leaving 40 (or 50, or 60+) minutes late shows the
-     * FULL 40 (or 50, or 60+) minutes worked — the grace amount itself is never
-     * subtracted off once the threshold is met. The grace period is Designation ->
+     * OT only starts counting once the employee has worked past shift end by more than
+     * the configured grace period ("OT Count After Shift End (min)") — e.g. a 30-minute
+     * grace means leaving 20 minutes late shows 0 OT, and leaving 40 minutes late shows
+     * only 10 (the excess beyond the grace window). The grace period is Designation ->
      * Factory: a designation value > 0 wins, otherwise the factory's value applies.
      * Single source of truth for this rule — every OT-writing/reading site in the
-     * system should call this rather than reimplementing the threshold check.
+     * system should call this rather than reimplementing the subtraction.
      */
     public static function calculateOvertimeMinutes(?\ME\Hr\Models\HrShift $shift, string $dateStr, ?string $inTime, ?string $outTime, $employee = null): int
     {
@@ -44,9 +42,7 @@ class EmployeeAttendanceService
 
         $graceMinutes        = self::resolveOtGraceMinutes($employee);
         $minutesPastShiftEnd = (int) $shiftEnd->diffInMinutes($effectiveOut);
-        // Threshold, not a deduction: below the grace period counts as 0 OT; at or
-        // above it, the full minutes worked past shift end count (grace isn't shaved off).
-        $minutesPastGrace    = $minutesPastShiftEnd >= $graceMinutes ? $minutesPastShiftEnd : 0;
+        $minutesPastGrace    = max(0, $minutesPastShiftEnd - $graceMinutes);
 
         return self::applyMinimumOtBucketing($minutesPastGrace);
     }
@@ -206,16 +202,9 @@ class EmployeeAttendanceService
         // fabricated attendance nor gets wrongly deducted for days they no longer worked.
         $exitedAt = null;
         $empExitStatus = strtolower((string) ($employee->employment_status ?? ''));
-        if (in_array($empExitStatus, ['lefty', 'left', 'resign', 'resigned', 'termination'], true) && !blank($employee->exited_at)) {
+        if (in_array($empExitStatus, ['lefty', 'left', 'resign', 'resigned'], true) && !blank($employee->exited_at)) {
             $exitedAt = Carbon::parse($employee->exited_at)->startOfDay();
         }
-
-        // Symmetric to $exitedAt above: a date before the employee's own join date is
-        // just as much "not employed" as one after they left — without this, pre-join
-        // dates fall through to the "no attendance row" branch below and get counted
-        // as Absent, wrongly deducting pay for days the employee wasn't even hired yet
-        // and wrongly inflating employed_days (which uncaps salary proration).
-        $joinedAt = !blank($employee->join_date) ? Carbon::parse($employee->join_date)->startOfDay() : null;
 
         // A day that hasn't happened yet obviously has no attendance row either — without
         // this, every future date inside an in-progress month's range (e.g. requesting the
@@ -276,13 +265,8 @@ class EmployeeAttendanceService
             'maternity'=> 0,
         ];
 
-        // Only an approved leave actually blocks the day from attendance/absence/holiday
-        // classification — a still-pending request hasn't been authorized yet and must
-        // not silently override the employee's real attendance (or manufacture a "leave"
-        // day out of an otherwise-absent one) before HR has approved it.
         $leaves = Leave::with('leaveType')
             ->where('employee_id', $employee->id)
-            ->where('status', 'approved')
             ->whereDate('leave_from', '<=', $toDate)
             ->whereDate('leave_to', '>=', $fromDate)
             ->get();
@@ -299,10 +283,6 @@ class EmployeeAttendanceService
         $offDayWorkedDays      = 0;
         $offDayWorkedOtMinutes = 0;
 
-        // No-OT Dates (HR → No-OT Dates): nobody earns OT on these days. Applied here, the one
-        // engine every report and the salary sheet read OT from, so they can never disagree.
-        $noOtDates = \ME\Hr\Models\HrNoOtDate::between($from->toDateString(), $to->toDateString());
-
         if (!$attendanceMap) $attendanceMap = collect();
         if (!$holidays)      $holidays      = collect();
 
@@ -315,7 +295,7 @@ class EmployeeAttendanceService
         foreach ($dates as $d) {
             $dateStr = $d->format('Y-m-d');
 
-            if (($exitedAt && $d->gt($exitedAt)) || ($joinedAt && $d->lt($joinedAt)) || $d->gt($today)) {
+            if (($exitedAt && $d->gt($exitedAt)) || $d->gt($today)) {
                 $result[] = [
                     'date'            => $d->format('d-m-Y'),
                     'day'             => $d->format('l'),
@@ -381,15 +361,7 @@ class EmployeeAttendanceService
             } elseif ($isWeekend) {
                 $status = 'weekend'; $status_display = 'Weekend';
             } elseif ($att) {
-                $status = !empty($att->status) ? str_replace(' ', '_', strtolower($att->status)) : 'present';
-                // A "Punch Missing" row with no in_time AND no out_time recorded at all
-                // carries no evidence the employee was ever present — it's indistinguishable
-                // from a plain absence, and 'punch_missing'/'pm' is its own bucket
-                // (totalPM) that salary/report deduction logic never reads, so leaving it
-                // unrelabeled would silently pay for a day with zero attendance.
-                if (in_array($status, ['punch_missing', 'pm'], true) && empty($att->in_time) && empty($att->out_time)) {
-                    $status = 'absent';
-                }
+                $status         = !empty($att->status) ? str_replace(' ', '_', strtolower($att->status)) : 'present';
                 $status_display = ucwords(str_replace('_', ' ', $status));
             } else {
                 $status = 'absent'; $status_display = 'Absent';
@@ -424,8 +396,7 @@ class EmployeeAttendanceService
             // shares this engine (Job Card, Salary, Wages Summary, OT Summary, ...) must
             // reflect the current grace-period setting immediately, including for
             // attendance rows that were synced/saved before the setting was changed.
-            $isNoOtDate = isset($noOtDates[$dateStr]);
-            $otMinRaw = ($otEnabled && !$isNoOtDate)
+            $otMinRaw = $otEnabled
                 ? self::calculateOvertimeMinutes($resolvedShift, $dateStr, $effectiveInTime, $effectiveOutTime, $employee)
                 : 0;
 
@@ -454,7 +425,7 @@ class EmployeeAttendanceService
                     $outTime = $att && $effectiveOutTime ? $effectiveOutTime : null;
 
                     $otMinRawForActual = $otMinRaw;
-                    if ($otEnabled && !$isNoOtDate && $isOtBasisWphp && $att && $att->in_time) {
+                    if ($otEnabled && $isOtBasisWphp && $att && $att->in_time) {
                         $otMinRawForActual = max($otMinRaw, (int) ($att->total_working_minute ?? 0));
                     }
                     $actualOt     = round($otMinRawForActual / 60, 2);
@@ -503,12 +474,6 @@ class EmployeeAttendanceService
                     $extraOt      = null;
                 }
             }
-            // A No-OT date shows no time past shift end in Comp-1 either (it hides extra time
-            // by capping the displayed Out Time, as for any OT over the compliance cap).
-            if ($isNoOtDate && $factoryNo == 1 && $outTime && $resolvedShift && $resolvedShift->end_time
-                && $shiftMinutes > 0 && Carbon::parse($dateStr . ' ' . $outTime)->gt(Carbon::parse($dateStr . ' ' . $resolvedShift->end_time))) {
-                $outTime = $resolvedShift->end_time;
-            }
             // ─────────────────────────────────────────────────────────────────────
 
             // ── Meal allowance eligibility ────────────────────────────────
@@ -525,10 +490,7 @@ class EmployeeAttendanceService
             // suppression above, since the allowance is still paid in every factory mode.
             if ($isGenuineOffDay && $att && ($att->in_time || $att->out_time)) {
                 $offDayWorkedDays++;
-                // The day still counts for weekend/holiday pay; only its OT-hour part is dropped.
-                if (!$isNoOtDate) {
-                    $offDayWorkedOtMinutes += max((int) ($att->total_working_minute ?? 0), 0);
-                }
+                $offDayWorkedOtMinutes += max((int) ($att->total_working_minute ?? 0), 0);
             }
             $result[] = [
                 'date'            => $d->format('d-m-Y'),

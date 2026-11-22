@@ -42,8 +42,8 @@
 
 @section('contents')
 <div class="report-head text-center">
-    @if(!blank(report_logo_url()))
-        <img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+    @if(!blank(general()->logo()))
+        <img src="{{ asset(general()->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
     @endif
     <h3>{{ hr_factory('name') ?? 'Company Name' }}</h3>
     <div>{{ hr_factory('address') ?? '' }}</div>
@@ -70,13 +70,13 @@
             <th>Age</th>
             <th>Sex</th>
             <th>Department</th>
-            @unless(hr_hide_section_line())<th>Section</th>@endunless
-            @unless(hr_hide_section_line())<th>Sub Section</th>@endunless
+            <th>Section</th>
+            <th>Sub Section</th>
             <th>Designation</th>
             <th>Contact No.</th>
             <th>Grade</th>
             <th>Classification</th>
-            @unless(hr_hide_section_line())<th>Line/Block</th>@endunless
+            <th>Line/Block</th>
             <th>Shift</th>
             <th>WeekEnd</th>
             <th>Gross Salary</th>
@@ -88,20 +88,20 @@
                 <td>{{ $row['sl'] }}</td>
                 <td>{{ $row['working_place'] ?? 'N/A' }}</td>
                 <td>{{ $row['employee_id'] ?? 'N/A' }}</td>
-                <td>{{ $row['name'] ?? 'N/A' }}@if($request->boolean('all_employees') && ($statusNote = hr_employee_status_note($row['employee']))) <small class="text-danger font-weight-bold">({{ $statusNote }})</small>@endif</td>
+                <td>{{ $row['name'] ?? 'N/A' }}</td>
                 <td>{{ $row['join_date'] ?? 'N/A' }}</td>
                 <td>{{ $row['job_age'] ?? 'N/A' }}</td>
                 <td>{{ $row['dob'] ?? 'N/A' }}</td>
                 <td>{{ $row['age'] ?? 'N/A' }}</td>
                 <td>{{ $row['sex'] ?? 'N/A' }}</td>
                 <td>{{ $row['department'] ?? 'N/A' }}</td>
-                @unless(hr_hide_section_line())<td>{{ $row['section'] ?? 'N/A' }}</td>@endunless
-                @unless(hr_hide_section_line())<td>{{ $row['sub_section'] ?? 'N/A' }}</td>@endunless
+                <td>{{ $row['section'] ?? 'N/A' }}</td>
+                <td>{{ $row['sub_section'] ?? 'N/A' }}</td>
                 <td>{{ $row['designation'] ?? 'N/A' }}</td>
                 <td>{{ $row['contact_no'] ?? 'N/A' }}</td>
                 <td>{{ $row['grade'] ?? 'N/A' }}</td>
                 <td>{{ $row['classification'] ?? 'N/A' }}</td>
-                @unless(hr_hide_section_line())<td>{{ $row['line_block'] ?? 'N/A' }}</td>@endunless
+                <td>{{ $row['line_block'] ?? 'N/A' }}</td>
                 <td>{{ $row['shift'] ?? 'N/A' }}</td>
                 <td>{{ $row['weekend'] ?? 'N/A' }}</td>
                 <td class="text-right">{{ number_format((float) ($row['gross_salary'] ?? 0), 2) }}</td>

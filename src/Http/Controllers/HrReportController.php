@@ -21,20 +21,18 @@ use ME\Hr\Models\HrHoliday;
 use ME\Hr\Models\HrLeaveInfo;
 use ME\Hr\Models\HrLock;
 use ME\Hr\Models\HrProductionBonus;
-use ME\Hr\Models\HrSalaryKey;
 use ME\Hr\Models\HrSection;
 use ME\Hr\Models\HrShift;
 use ME\Hr\Models\HrSubSection;
 use ME\Hr\Models\HrSex;
 use ME\Hr\Models\HrWorkingPlace;
 use ME\Hr\Services\SalaryReportService;
-use ME\Hr\Http\Controllers\Concerns\ExportsReportsToExcel;
+
 
 
 
 class HrReportController extends Controller
 {
-    use ExportsReportsToExcel;
 
     public function proJobCard(Request $request)
     {
@@ -194,7 +192,7 @@ class HrReportController extends Controller
             return $this->monthlyLateReportScreen($request, $report);
         }
 
-        if ($report === 'daily-manpower-report' || $report === 'daily-manpower-sfl') {
+        if ($report === 'daily-manpower-report') {
             return $this->dailyManpowerReportScreen($request, $report);
         }
 
@@ -248,12 +246,8 @@ class HrReportController extends Controller
     {
         $options = $this->employeeReportOptions();
         $reportTypes = [
-            'recruitment' => 'New Join (Recruitment)',
-            'separation-resign' => 'Resign',
-            'separation-lefty' => 'Lefty',
-            'separation-termination' => 'Termination',
-            'separation-transfer' => 'Transfer',
-            'migration' => 'All Separation (Resign / Lefty / Termination / Transfer)',
+            'recruitment' => 'Recruitment',
+            'migration' => 'Migration',
             'long-absent' => 'Long Absent',
             'attendance-with-ot' => 'Attendance With OT',
             'increment' => 'Increment',
@@ -264,8 +258,6 @@ class HrReportController extends Controller
         if (!array_key_exists($reportType, $reportTypes)) {
             $reportType = 'recruitment';
         }
-        // separation-<kind>: the separation report for that one kind; 'migration' is all kinds together.
-        $separationOnly = str_starts_with($reportType, 'separation-') ? substr($reportType, strlen('separation-')) : null;
 
         $incrementPercent = (float) $request->input('increment_percent', 0);
         $effectiveDate = $request->input('effective_date');
@@ -287,7 +279,6 @@ class HrReportController extends Controller
         $data = match ($reportType) {
             'recruitment' => $this->monthlyRecruitmentData($employees, $options, $request),
             'migration' => $this->monthlyMigrationData($employees, $options, $request),
-            'separation-resign', 'separation-lefty', 'separation-termination', 'separation-transfer' => $this->monthlyMigrationData($employees, $options, $request, $separationOnly),
             'long-absent' => $this->monthlyLongAbsentData($employees, $options, $request),
             'increment' => $this->monthlyIncrementData($employees, $options, $request, $incrementMap, $incrementPercent, $effectiveDate, false),
             'increment-summary' => $this->monthlyIncrementData($employees, $options, $request, $incrementMap, $incrementPercent, $effectiveDate, true),
@@ -410,29 +401,16 @@ class HrReportController extends Controller
         ];
     }
 
-    /** Separation report kinds: employment_status value => label. */
-    private const SEPARATION_TYPES = [
-        'resign' => 'Resign',
-        'lefty' => 'Lefty',
-        'termination' => 'Termination',
-        'transfer' => 'Transfer',
-    ];
-
-    /** Separation (old "Migration"): employees who left within From-To by exit date, optionally one kind only. */
-    private function monthlyMigrationData($employees, array $options, Request $request, ?string $only = null): array
+    private function monthlyMigrationData($employees, array $options, Request $request): array
     {
-        // 'left' / 'resigned' are older spellings of lefty / resign.
-        $kindOf = fn (string $status) => ['left' => 'lefty', 'resigned' => 'resign'][$status] ?? $status;
-        $only = array_key_exists((string) $only, self::SEPARATION_TYPES) ? $only : null;
-
         $departmentMap = collect($options['departments'] ?? [])->pluck('name', 'id');
         $sectionMap = collect($options['sections'] ?? [])->pluck('name', 'id');
         $designationMap = collect($options['designations'] ?? [])->pluck('name', 'id');
 
         $rows = $employees
-            ->filter(function (HrEmployee $employee) use ($request, $kindOf, $only) {
-                $kind = $kindOf(strtolower((string) ($employee->employment_status ?? '')));
-                if (!array_key_exists($kind, self::SEPARATION_TYPES) || ($only && $kind !== $only)) {
+            ->filter(function (HrEmployee $employee) use ($request) {
+                $status = strtolower((string) ($employee->employment_status ?? ''));
+                if (!in_array($status, ['transfer', 'lefty', 'left', 'resign', 'resigned'], true)) {
                     return false;
                 }
 
@@ -451,9 +429,9 @@ class HrReportController extends Controller
 
                 return true;
             })
-            ->map(function (HrEmployee $employee) use ($departmentMap, $sectionMap, $designationMap, $kindOf) {
+            ->map(function (HrEmployee $employee) use ($departmentMap, $sectionMap, $designationMap) {
                 $other = is_array($employee->other_information) ? $employee->other_information : [];
-                $kind = $kindOf(strtolower((string) ($employee->employment_status ?? '')));
+                $status = (string) ($employee->employment_status ?? 'N/A');
 
                 return [
                     'employee' => $employee,
@@ -462,23 +440,14 @@ class HrReportController extends Controller
                     'department' => $departmentMap->get($employee->department_id, 'N/A'),
                     'section' => $sectionMap->get($employee->section_id, 'N/A'),
                     'designation' => $designationMap->get($employee->designation_id, 'N/A'),
-                    'migration_type' => self::SEPARATION_TYPES[$kind],
+                    'migration_type' => ucfirst($status),
                     'migration_date' => !blank($employee->exited_at) ? \Carbon\Carbon::parse($employee->exited_at)->format('d-M-Y') : 'N/A',
                     'remarks' => data_get($other, 'resign_info.remarks', ''),
                 ];
             })
-            ->sortBy(fn (array $row) => $row['employee']->exited_at)
             ->values();
 
-        $counts = $rows->countBy(fn (array $row) => $row['migration_type']);
-
-        return [
-            'rows' => $rows,
-            'separation_type' => $only,
-            'separation_counts' => collect(self::SEPARATION_TYPES)
-                ->filter(fn ($label, $key) => !$only || $key === $only)
-                ->mapWithKeys(fn ($label) => [$label => (int) ($counts[$label] ?? 0)]),
-        ];
+        return ['rows' => $rows];
     }
 
     private function monthlyLongAbsentData($employees, array $options, Request $request): array
@@ -896,36 +865,36 @@ class HrReportController extends Controller
 
             if ($reportType === 'database') {
                 [$groups, $groupLabel] = $this->groupEmployeeRows($employees, $groupBy, $optionMaps, fn ($emp) => $emp);
-                return $this->viewOrXlsx($request, 'hr::reports.employee-database-print', [
+                return view('hr::reports.employee-database-print', [
                     'employees' => $employees,
                     'groups' => $groups,
                     'groupLabel' => $groupLabel,
                     'groupBy' => $groupBy,
                     'request' => $request,
                     'options' => $options,
-                ], 'employee-database');
+                ]);
             } elseif ($reportType === 'details') {
                 $detailsRows = $this->employeeDetailsRows($employees, $options);
                 [$groups, $groupLabel] = $this->groupEmployeeRows($detailsRows, $groupBy, $optionMaps, fn ($row) => $row['employee']);
-                return $this->viewOrXlsx($request, 'hr::reports.employee-details-print', [
+                return view('hr::reports.employee-details-print', [
                     'detailsRows' => $detailsRows,
                     'groups' => $groups,
                     'groupLabel' => $groupLabel,
                     'groupBy' => $groupBy,
                     'request' => $request,
                     'options' => $options,
-                ], 'employee-details');
+                ]);
             } elseif ($reportType === 'manpower-summary') {
                 $manpowerRows = $this->employeeManpowerSummaryRows($employees, $options);
-                return $this->viewOrXlsx($request, 'hr::reports.employee-manpower-print', [
+                return view('hr::reports.employee-manpower-print', [
                     'employees' => $employees,
                     'manpowerRows' => $manpowerRows,
                     'request' => $request,
                     'options' => $options,
-                ], 'employee-manpower-summary');
+                ]);
             }
             // fallback
-            return $this->viewOrXlsx($request, 'hr::reports.employee-print', [
+            return view('hr::reports.employee-print', [
                 'employees' => $employees,
                 'request' => $request,
                 'options' => $options,
@@ -934,7 +903,7 @@ class HrReportController extends Controller
                 'language' => $language,
                 'manpowerRows' => $this->employeeManpowerSummaryRows($employees, $options),
                 'detailsRows' => null,
-            ], 'employee-report');
+            ]);
         }
 
         return view('hr::reports.employee', [
@@ -1043,21 +1012,6 @@ class HrReportController extends Controller
     {
         $query = HrEmployee::query();
         // dd($request->all());
-
-        // An employee who had already exited before this report's period even starts
-        // has zero relevant days in it — every day resolves to "not_employed" anyway
-        // (EmployeeAttendanceService), so they shouldn't be listed, paid, or counted
-        // in any report built on this shared query (Attendance, Salary, OT Summary,
-        // Bonus Sheet, Job Card, ...). Skipped when employee_status was explicitly
-        // filtered — an intentional "show resigned employees" request (e.g. an audit)
-        // is still honored, matching the employee_status filter further down.
-        // all_employees (Employee List "Show all employees" box) keeps resigned / left / transferred too.
-        if (!$request->filled('employee_status') && !$request->boolean('all_employees')) {
-            $periodStart = $request->input('from') ?: now()->startOfMonth()->toDateString();
-            $query->where(function ($q) use ($periodStart) {
-                $q->whereNull('exited_at')->orWhere('exited_at', '>=', $periodStart);
-            });
-        }
 
         if ($request->filled('employee_id')) {
             $query->where('employee_id', 'like', '%' . trim((string) $request->employee_id) . '%');
@@ -1229,7 +1183,6 @@ class HrReportController extends Controller
                 ['id' => 'regular', 'name' => 'Regular'],
                 ['id' => 'lefty', 'name' => 'Lefty'],
                 ['id' => 'resign', 'name' => 'Resign'],
-                ['id' => 'termination', 'name' => 'Termination'],
                 ['id' => 'transfer', 'name' => 'Transfer'],
             ]),
             'salaryTypes' => collect([
@@ -1585,7 +1538,6 @@ class HrReportController extends Controller
             'joining-letter' => 'Joining Letter',
             'increment-letter' => 'Increment Letter',
             'probaitionary-exten' => 'Probationary Extension',
-            'salary-certificate' => 'Salary Certificate',
         ];
 
         if ($request->boolean('print')) {
@@ -1936,7 +1888,7 @@ class HrReportController extends Controller
 
         if ($request->boolean('print')) {
             $from = $request->input('from') ?: now()->startOfMonth()->toDateString();
-            $to   = $request->input('to')   ?: now()->toDateString();
+            $to   = $request->input('to')   ?: now()->endOfMonth()->toDateString();
             $reportType = (string) $request->input('report_type', 'job-card');
             if (!array_key_exists($reportType, $reportTypes)) {
                 $reportType = 'job-card';
@@ -2010,10 +1962,8 @@ class HrReportController extends Controller
 
     public function applyJobCardLock(Request $request)
     {
-        // Must match the report screen's own blank-date defaults (jobCardReportScreen)
-        // so "Apply Lock" locks the same period the admin just reviewed on screen.
-        $from = $request->input('from') ?: now()->startOfMonth()->toDateString();
-        $to   = $request->input('to') ?: now()->toDateString();
+        $from = $request->input('from') ?: now()->toDateString();
+        $to   = $request->input('to') ?: $from;
 
         $employees = $this->employeeReportQuery($request)->get(['id']);
 
@@ -2024,21 +1974,9 @@ class HrReportController extends Controller
         // to lock; creating an empty placeholder row would wrongly flip its derived
         // status elsewhere from "Absent" to "Punch Missing", so that's deliberately
         // not done here).
-        $affected = HrAttendance::whereIn('employee_id', $employees->pluck('id'))
+        HrAttendance::whereIn('employee_id', $employees->pluck('id'))
             ->whereBetween('date', [$from, $to])
             ->update(['is_locked' => true, 'locked_at' => now(), 'locked_by' => Auth::id()]);
-
-        // A query-builder mass update never fires Eloquent events, so
-        // HasAudit can't see it — record it manually instead. Guarded by
-        // class_exists() so this keeps working if mestiaque/audit is ever
-        // removed (see App\Traits\HasAudit for the same defensive pattern).
-        if (class_exists(\ME\Audit\Facades\Audit::class)) {
-            \ME\Audit\Facades\Audit::event('attendance.job_card_locked')
-                ->module('HR')
-                ->feature('Attendance')
-                ->metadata(['from' => $from, 'to' => $to, 'rows_locked' => $affected])
-                ->save();
-        }
 
         return back()->with('success', 'Job card locked for selected period.');
     }
@@ -2070,7 +2008,7 @@ class HrReportController extends Controller
             }
 
             $from = $request->input('from') ?: now()->startOfMonth()->toDateString();
-            $to   = $request->input('to')   ?: now()->toDateString();
+            $to   = $request->input('to')   ?: now()->endOfMonth()->toDateString();
 
             $employees = $this->employeeReportQuery($request)
                 ->orderBy('section_id')
@@ -2472,7 +2410,7 @@ class HrReportController extends Controller
 
         [$groups, $groupLabel] = $this->groupEmployeeRows($employeeRows, $groupBy, $optionMaps, fn (array $row) => $row['employee']);
 
-        return $this->viewOrXlsx($request, 'hr::reports.daily-attendance-report-print', [
+        return view('hr::reports.daily-attendance-report-print', [
             'groups' => $groups,
             'groupLabel' => $groupLabel,
             'groupBy' => $groupBy,
@@ -2483,54 +2421,7 @@ class HrReportController extends Controller
             'dateLabel' => $isRange
                 ? Carbon::parse($from)->format('d-M-Y') . ' to ' . Carbon::parse($to)->format('d-M-Y')
                 : Carbon::parse($from)->format('d-M-Y'),
-        ], 'daily-attendance-report', [$this, 'styleTableSheetXlsx']);
-    }
-
-    /**
-     * Excel polish for multi-table reports (the HTML reader keeps none of the print
-     * CSS): every table row — any row with 2+ filled cells, so merged title/section
-     * rows are left alone — gets thin cell borders; each table's first row (its <th>
-     * header, which the reader doesn't style) is bolded and shaded; and the page
-     * prints landscape, fit to width.
-     */
-    public function styleTableSheetXlsx(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet): void
-    {
-        $highestCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($sheet->getHighestColumn());
-        $previousWasTableRow = false;
-        foreach ($sheet->getRowIterator() as $row) {
-            $r = $row->getRowIndex();
-            $lastFilled = 0;
-            $filled = 0;
-            for ($c = 1; $c <= $highestCol; $c++) {
-                $value = $sheet->getCell([$c, $r])->getValue();
-                if ($value !== null && $value !== '') {
-                    $filled++;
-                    $lastFilled = $c;
-                }
-            }
-            if ($filled < 2) {
-                $previousWasTableRow = false;
-                continue;
-            }
-            $isHeader = !$previousWasTableRow;
-            $previousWasTableRow = true;
-            $range = 'A' . $r . ':' . \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($lastFilled) . $r;
-            $sheet->getStyle($range)->getBorders()->getAllBorders()
-                ->setBorderStyle(\PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN);
-            if ($isHeader) {
-                $sheet->getStyle($range)->getFont()->setBold(true);
-                $sheet->getStyle($range)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
-                    ->getStartColor()->setRGB('EEF1D4');
-                $sheet->getStyle($range)->getAlignment()
-                    ->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
-            }
-        }
-
-        $sheet->getPageSetup()
-            ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
-            ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4)
-            ->setFitToWidth(1)
-            ->setFitToHeight(0);
+        ]);
     }
 
     public function otSummaryReportScreen(Request $request)
@@ -2551,10 +2442,8 @@ class HrReportController extends Controller
         }
 
         $from = $request->input('from') ?: now()->startOfMonth()->toDateString();
-        $to   = $request->input('to')   ?: now()->toDateString();
+        $to   = $request->input('to')   ?: now()->endOfMonth()->toDateString();
 
-        // Already-exited-before-this-period exclusion now lives centrally in
-        // employeeReportQuery() so every report gets it consistently.
         $employees = $this->employeeReportQuery($request)
             ->orderBy('section_id')
             ->naturalOrderById()
@@ -2575,7 +2464,7 @@ class HrReportController extends Controller
         $optionMaps = $this->groupByOptionMaps($options);
         [$groups, $groupLabel] = $this->groupEmployeeRows($employees, $groupBy, $optionMaps, fn ($emp) => $emp);
 
-        return $this->viewOrXlsx($request, 'hr::reports.ot-summary-report-print', [
+        return view('hr::reports.ot-summary-report-print', [
             'employees' => $employees,
             'from' => $from,
             'to' => $to,
@@ -2588,7 +2477,7 @@ class HrReportController extends Controller
             'groupLabel' => $groupLabel,
             'groupBy' => $groupBy,
             'groupByAxisLabel' => self::GROUP_BY_OPTIONS[$groupBy] === 'None (Flat List)' ? 'Group' : self::GROUP_BY_OPTIONS[$groupBy],
-        ], 'ot-summary-report');
+        ]);
     }
 
     public function otSheetReportScreen(Request $request)
@@ -2608,7 +2497,7 @@ class HrReportController extends Controller
             ]);
         }
         $from = $request->input('from') ?: now()->startOfMonth()->toDateString();
-        $to   = $request->input('to')   ?: now()->toDateString();
+        $to   = $request->input('to')   ?: now()->endOfMonth()->toDateString();
 
         $employees = $this->employeeReportQuery($request)
             ->with(['designation:id,name,bn_name,grade', 'department:id,name,bn_name', 'section:id,name,bn_name'])
@@ -2640,7 +2529,7 @@ class HrReportController extends Controller
             ]
         );
 
-        return $this->viewOrXlsx($request, 'hr::reports.ot-sheet-report-print', $payload, 'ot-sheet-report');
+        return view('hr::reports.ot-sheet-report-print', $payload);
     }
 
     public function gatePassReportScreen(Request $request)
@@ -2660,7 +2549,7 @@ class HrReportController extends Controller
         }
 
         $from = $request->input('from') ?: now()->startOfMonth()->toDateString();
-        $to   = $request->input('to')   ?: now()->toDateString();
+        $to   = $request->input('to')   ?: now()->endOfMonth()->toDateString();
 
         $employeeIds = $this->employeeReportQuery($request)->pluck('id');
 
@@ -2682,7 +2571,7 @@ class HrReportController extends Controller
                 ->sortBy(fn ($rows) => $rows->first()->employee->employee_id ?? '')
             : collect();
 
-        return $this->viewOrXlsx($request, 'hr::reports.gate-pass-report-print', [
+        return view('hr::reports.gate-pass-report-print', [
             'gatePasses' => $gatePasses,
             'groupedGatePasses' => $groupedGatePasses,
             'isRange' => $isRange,
@@ -2690,7 +2579,7 @@ class HrReportController extends Controller
             'to' => $to,
             'fromLabel' => Carbon::parse($from)->format('d-M-Y'),
             'toLabel'   => Carbon::parse($to)->format('d-M-Y'),
-        ], 'gate-pass-report');
+        ]);
     }
 
     public function assetReportScreen(Request $request)
@@ -2711,7 +2600,7 @@ class HrReportController extends Controller
         }
 
         $from = $request->input('from') ?: now()->startOfMonth()->toDateString();
-        $to   = $request->input('to')   ?: now()->toDateString();
+        $to   = $request->input('to')   ?: now()->endOfMonth()->toDateString();
 
         $employeeIds = $this->employeeReportQuery($request)->pluck('id');
 
@@ -2744,7 +2633,7 @@ class HrReportController extends Controller
                 ->sortBy(fn ($rows) => $rows->first()->employee->employee_id ?? '')
             : collect();
 
-        return $this->viewOrXlsx($request, 'hr::reports.asset-report-print', [
+        return view('hr::reports.asset-report-print', [
             'assets' => $assets,
             'groupedAssets' => $groupedAssets,
             'isRange' => $isRange,
@@ -2752,7 +2641,7 @@ class HrReportController extends Controller
             'to' => $to,
             'fromLabel' => Carbon::parse($from)->format('d-M-Y'),
             'toLabel'   => Carbon::parse($to)->format('d-M-Y'),
-        ], 'asset-report');
+        ]);
     }
 
     private function attendanceWithOtReportScreen(Request $request, string $report)
@@ -2847,7 +2736,7 @@ class HrReportController extends Controller
 
         if ($request->boolean('print')) {
             $from = (string) ($request->input('from') ?: now()->startOfMonth()->toDateString());
-            $to = (string) ($request->input('to') ?: now()->toDateString());
+            $to = (string) ($request->input('to') ?: now()->endOfMonth()->toDateString());
 
             $employees = $this->employeeReportQuery($request)
                 ->orderBy('section_id')
@@ -2970,148 +2859,96 @@ class HrReportController extends Controller
     // DAILY MANPOWER REPORT (NAME WISE)
     // ──────────────────────────────────────────────────────────────────
 
-    /**
-     * Daily Manpower SFL rows: Suhana Fashions' fixed badge blocks (employee_id 1000-12999,
-     * see SalaryReportService::sflSummaryBucketCodeFor()), always all twelve, in this order.
-     */
-    private const SFL_MANPOWER_ROWS = [
-        1000  => 'Management Staff',
-        2000  => 'Staff',
-        3000  => 'Cutting',
-        4000  => 'Sewing Operator',
-        5000  => 'Embroidery',
-        6000  => 'Iron',
-        7000  => 'Quality',
-        8000  => 'Finishing',
-        9000  => 'Learner',
-        10000 => 'Sample',
-        11000 => 'Jacquard',
-        12000 => 'Admin',
-    ];
-
-    /**
-     * Daily Manpower Report (one row per Section) and Daily Manpower SFL (the twelve fixed
-     * employee_id blocks, report key 'daily-manpower-sfl') — same counts, same print layout.
-     */
     private function dailyManpowerReportScreen(Request $request, string $report)
     {
         $options = $this->employeeReportOptions();
-        $isSfl = $report === 'daily-manpower-sfl';
 
         if ($request->boolean('print')) {
             $reportDate = (string) ($request->input('date') ?: now()->toDateString());
 
-            // The shared query drops employees who exited before 'from' (default: the start
-            // of the current month) — for a single-day report that has to be the report date,
-            // or a past date loses people who left after it.
-            $employees = $this->employeeReportQuery((clone $request)->merge(['from' => $reportDate]))
-                ->with('basicInfo:id,employee_id,sex_id')
+            $employees = $this->employeeReportQuery($request)
                 ->orderBy('section_id')
                 ->orderBy('name')
                 ->get();
 
-            // Gender lives on the basic info (sex_id → hr_sexes), not on the employee row.
-            $sexNames = HrSex::query()->pluck('name', 'id')->map(fn ($name) => strtolower(trim((string) $name)));
-
+            $sectionMap = collect($options['sections'] ?? [])->pluck('name', 'id');
             $rows = collect();
 
             $grand = [
                 'female' => 0,
                 'male' => 0,
-                'gender_unset' => 0,
                 'manpower_total' => 0,
                 'leave' => 0,
                 'present' => 0,
                 'present_total' => 0,
                 'absent' => 0,
-                'off_day' => 0,
                 'others_total' => 0,
             ];
 
-            // Headcount (by gender) and the day's leave / present / absent for one row's employees.
-            // The day's status comes from the attendance engine, so it matches the Daily
-            // Attendance report: employees not employed on the date (joined later / already
-            // exited) are left out, and anyone who punched in on an off day counts as present.
-            $presentKeys = ['present', 'late', 'early_exit', 'eo', 'punch_missing', 'pm', 'late_and_early_exit', 'leo', 'late_and_punch_missing', 'lpm'];
-            $addRow = function (string $label, $groupEmployees, bool $keepEmpty = false) use (&$rows, &$grand, $reportDate, $sexNames, $presentKeys) {
-                $row = ['female' => 0, 'male' => 0, 'gender_unset' => 0, 'leave' => 0, 'present' => 0, 'absent' => 0, 'off_day' => 0];
+            $employees->groupBy('section_id')->each(function ($sectionEmployees, $sectionId) use (&$rows, &$grand, $sectionMap, $reportDate) {
+                $female = 0;
+                $male = 0;
+                $leave = 0;
+                $present = 0;
+                $absent = 0;
 
-                foreach ($groupEmployees as $employee) {
+                foreach ($sectionEmployees as $employee) {
+                    $gender = strtolower(trim((string) ($employee->sex ?? '')));
+                    if (in_array($gender, ['female', 'f'], true)) {
+                        $female++;
+                    } else {
+                        $male++;
+                    }
+
                     $pack = \ME\Hr\Services\EmployeeAttendanceService::getEmployeeAttendanceByDate(
                         $employee->id,
                         $reportDate,
                         $reportDate
                     );
-                    $day = $pack['attendance'][0] ?? null;
-                    $status = $day['status_key'] ?? 'not_employed';
-                    if ($status === 'not_employed') {
-                        continue;
-                    }
+                    $summary = $pack['summary'] ?? [];
 
-                    $gender = $sexNames->get($employee->basicInfo?->sex_id);
-                    if ($gender === 'female') {
-                        $row['female']++;
-                    } elseif ($gender === 'male') {
-                        $row['male']++;
-                    } else {
-                        $row['gender_unset']++;
-                    }
-
-                    $punchedIn = !empty($day['in_time']) && $day['in_time'] !== '-';
-                    if ($status === 'leave') {
-                        $row['leave']++;
-                    } elseif (in_array($status, $presentKeys, true) || $punchedIn) {
-                        $row['present']++;
-                    } elseif ($status === 'absent') {
-                        $row['absent']++;
-                    } else {
-                        // weekend / holiday without a punch
-                        $row['off_day']++;
-                    }
+                    $present += (int) (($summary['totalPresent'] ?? 0)
+                        + ($summary['totalLate'] ?? 0)
+                        + ($summary['totalEO'] ?? 0)
+                        + ($summary['totalPM'] ?? 0)
+                        + ($summary['totalLEO'] ?? 0)
+                        + ($summary['totalLPM'] ?? 0));
+                    $leave += (int) ($summary['totalLeave'] ?? 0);
+                    $absent += (int) ($summary['totalAbsent'] ?? 0);
                 }
 
-                $row['manpower_total'] = $row['female'] + $row['male'] + $row['gender_unset'];
-                $row['present_total'] = $row['leave'] + $row['present'];
-                $row['others_total'] = $row['absent'] + $row['off_day'];
-                if (!$keepEmpty && $row['manpower_total'] === 0) {
-                    return;
-                }
+                $manpowerTotal = $female + $male;
+                $presentTotal = $leave + $present;
+                $othersTotal = $absent;
 
-                $remarks = [];
-                if ($row['off_day']) {
-                    $remarks[] = 'Off day: ' . $row['off_day'];
-                }
-                if ($row['gender_unset']) {
-                    $remarks[] = 'Gender not set: ' . $row['gender_unset'];
-                }
-                $row['remarks'] = implode(', ', $remarks);
+                $rows->push([
+                    'section' => $sectionMap->get($sectionId, 'N/A'),
+                    'female' => $female,
+                    'male' => $male,
+                    'manpower_total' => $manpowerTotal,
+                    'leave' => $leave,
+                    'present' => $present,
+                    'present_total' => $presentTotal,
+                    'absent' => $absent,
+                    'others_total' => $othersTotal,
+                ]);
 
-                $rows->push(['section' => $label] + $row);
+                $grand['female'] += $female;
+                $grand['male'] += $male;
+                $grand['manpower_total'] += $manpowerTotal;
+                $grand['leave'] += $leave;
+                $grand['present'] += $present;
+                $grand['present_total'] += $presentTotal;
+                $grand['absent'] += $absent;
+                $grand['others_total'] += $othersTotal;
+            });
 
-                foreach (array_keys($grand) as $key) {
-                    $grand[$key] += $row[$key];
-                }
-            };
-
-            if ($isSfl) {
-                $byBlock = $employees->groupBy(fn ($employee) => SalaryReportService::sflSummaryBucketCodeFor($employee->employee_id));
-                foreach (self::SFL_MANPOWER_ROWS as $code => $label) {
-                    $addRow($label, $byBlock->get($code, collect()), true);
-                }
-            } else {
-                $sectionMap = collect($options['sections'] ?? [])->pluck('name', 'id');
-                $employees->groupBy('section_id')->each(fn ($sectionEmployees, $sectionId) => $addRow($sectionMap->get($sectionId, 'N/A'), $sectionEmployees));
-            }
-
-            return $this->viewOrXlsx($request, 'hr::reports.daily-manpower-report-print', [
+            return view('hr::reports.daily-manpower-report-print', [
                 'request' => $request,
                 'rows' => $rows,
                 'reportDate' => $reportDate,
                 'grand' => $grand,
-                'printTitle' => $isSfl ? 'Daily Manpower SFL' : 'Daily Manpower Report',
-                'rowLabel' => $isSfl ? 'Department' : 'Section',
-                'totalLabel' => $isSfl ? 'Grand Total :' : null,
-            ], $report);
+            ]);
         }
 
         return view('hr::reports.daily-manpower-report', [
@@ -3224,7 +3061,7 @@ class HrReportController extends Controller
             }
 
             $from = $request->input('from') ?: now()->startOfMonth()->toDateString();
-            $to   = $request->input('to')   ?: now()->toDateString();
+            $to   = $request->input('to')   ?: now()->endOfMonth()->toDateString();
 
             $employees = $this->employeeReportQuery($request)
                 ->with(['designation', 'department', 'section'])
@@ -3541,7 +3378,6 @@ class HrReportController extends Controller
         'production'           => 'Production Salary',
         'bonus'                => 'Bonus Salary',
         'wages-salary-summary' => 'Wages & Salary Summary',
-        'salary-summary-sfl'   => 'Salary Summary SFL',
     ];
 
     private function salaryReportScreen(Request $request, string $report)
@@ -3597,14 +3433,6 @@ class HrReportController extends Controller
     public function wagesSalarySummaryReportScreen(Request $request)
     {
         return $this->salaryReportScreenFor($request, 'wages-salary-summary');
-    }
-
-    /**
-     * Route: GET /reports/salary-summary-sfl (filter form)
-     */
-    public function salarySummarySflReportScreen(Request $request)
-    {
-        return $this->salaryReportScreenFor($request, 'salary-summary-sfl');
     }
 
     private function salaryReportScreenFor(Request $request, string $reportType)
@@ -3668,7 +3496,7 @@ class HrReportController extends Controller
             ['groupLabel' => $this->groupLabelResolver($groupBy, $optionMaps), 'groupBy' => $groupBy]
         );
 
-        return $this->viewOrXlsx($request, 'hr::reports.salary-report-print-bonus', $payload, 'bonus-salary-report');
+        return view('hr::reports.salary-report-print-bonus', $payload);
     }
 
     /**
@@ -3693,58 +3521,19 @@ class HrReportController extends Controller
             SalaryReportService::buildWagesSummaryData($payload['employees'], $payload['from'], $payload['to'], $request, $groupBy)
         );
 
-        return $this->viewOrXlsx($request, 'hr::reports.salary-report-print-wages', $payload, 'wages-salary-summary');
-    }
-
-    /**
-     * Route: GET /reports/salary-summary-sfl-print
-     *
-     * Suhana Fashions Ltd's own fixed-layout Salary Summary — Management Staff /
-     * Staff / each production Department, in the company's fixed employee_id
-     * badge-block order (1000-12000). Unlike Wages & Salary Summary above, the
-     * bucketing here is hardcoded to that layout (see
-     * SalaryReportService::buildSflSalarySummaryData()), not a selectable Group By axis.
-     */
-    public function salarySummarySflReportPrint(Request $request)
-    {
-        if (!$request->boolean('_render')) {
-            return view('hr::partials.report-loader-render', [
-                'request' => $request,
-            ]);
-        }
-
-        $payload = $this->salaryReportBasePayload($request, 'salary-summary-sfl');
-
-        $payload = array_merge(
-            $payload,
-            SalaryReportService::buildSflSalarySummaryData(
-                $payload['employees'],
-                $payload['from'],
-                $payload['to'],
-                $request
-            )
-        );
-
-        return $this->viewOrXlsx($request, 'hr::reports.salary-report-print-summary-sfl', $payload, 'salary-summary-sfl');
+        return view('hr::reports.salary-report-print-wages', $payload);
     }
 
     private function renderSalarySheetReport(Request $request, string $reportType, string $view)
     {
         $payload = $this->salaryReportBasePayload($request, $reportType);
-
-        $leaveInfosQuery = HrLeaveInfo::where('status', 'active');
-        // The SFL layout's own "Holy Day" column is explicitly weekend + factory holiday
-        // (General + Festival) only — it never derives from per-employee Leave records —
-        // so a personal GL/FL leave application there can't double-count against it, and
-        // every active Leave Info type (including GL/FL) gets its own column. The non-SFL
-        // layout still excludes FL/GL: those codes are also used there as the dedicated
-        // Festival/General factory-holiday columns (see EmployeeAttendanceService's
-        // holiday_festival/holiday_general), so showing them again via the generic
-        // per-leave-type loop would double-count.
-        if ((string) (optional(general())->company_s_code) !== 'SFL') {
-            $leaveInfosQuery->whereNotIn('code', ['FL', 'GL']);
-        }
-        $leaveInfos = $leaveInfosQuery->orderBy('id')->get(['id', 'name', 'code']);
+        // FL/GL are excluded here — those codes are now the dedicated Festival/General
+        // factory-holiday columns (see EmployeeAttendanceService's holiday_festival/
+        // holiday_general), not per-employee leave-type columns, so they must not also
+        // appear via the generic per-leave-type loop below.
+        $leaveInfos = HrLeaveInfo::where('status', 'active')
+            ->whereNotIn('code', ['FL', 'GL'])
+            ->orderBy('id')->get(['id', 'name', 'code']);
 
         // Always hardcoded Department+Section grouped before — default 'department_section'
         // preserves that exact bucketing/subtotal appearance.
@@ -3761,56 +3550,7 @@ class HrReportController extends Controller
             ]
         );
 
-        return $this->viewOrXlsx($request, $view, $payload, 'salary-sheet-' . $reportType, [$this, 'styleSalarySheetXlsx']);
-    }
-
-    /**
-     * Excel polish for the salary sheet export: the HTML reader keeps none of the print
-     * view's CSS, so the column-header row through the Grand Total row gets real cell
-     * borders, a wrapped/bold header, frozen panes (Sl/Card/Name stay visible while
-     * scrolling) and a legal-landscape, fit-to-width print setup.
-     */
-    public function styleSalarySheetXlsx(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet): void
-    {
-        $headerRow = null;
-        $lastRow = null;
-        foreach ($sheet->getRowIterator() as $row) {
-            $r = $row->getRowIndex();
-            $label = trim((string) $sheet->getCell('A' . $r)->getValue());
-            if ($headerRow === null && strcasecmp($label, 'Sl-NO') === 0) {
-                $headerRow = $r;
-            } elseif ($headerRow !== null && stripos($label, 'Grand Total') === 0) {
-                $lastRow = $r;
-                break;
-            }
-        }
-        if ($headerRow === null) {
-            return;
-        }
-        $lastRow = $lastRow ?? $headerRow;
-        $lastCol = $sheet->getHighestColumn($headerRow);
-
-        $sheet->getStyle("A{$headerRow}:{$lastCol}{$lastRow}")->getBorders()->getAllBorders()
-            ->setBorderStyle(\PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN);
-
-        $header = $sheet->getStyle("A{$headerRow}:{$lastCol}{$headerRow}");
-        $header->getFont()->setBold(true);
-        $header->getAlignment()->setWrapText(true)
-            ->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER)
-            ->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
-        $header->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
-            ->getStartColor()->setRGB('EFEFEF');
-        $sheet->getRowDimension($headerRow)->setRowHeight(30);
-
-        $sheet->freezePane('D' . ($headerRow + 1));
-
-        $sheet->getPageSetup()
-            ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
-            ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_LEGAL)
-            ->setFitToWidth(1)
-            ->setFitToHeight(0)
-            ->setRowsToRepeatAtTopByStartAndEnd($headerRow, $headerRow);
-        $sheet->getPageMargins()->setTop(0.3)->setBottom(0.3)->setLeft(0.25)->setRight(0.25);
+        return view($view, $payload);
     }
 
     /**
@@ -3819,7 +3559,7 @@ class HrReportController extends Controller
     private function salaryReportBasePayload(Request $request, string $reportType): array
     {
         $from = $request->input('from') ?: now()->startOfMonth()->toDateString();
-        $to = $request->input('to') ?: now()->toDateString();
+        $to = $request->input('to') ?: now()->endOfMonth()->toDateString();
         $options = $this->employeeReportOptions();
 
         $employees = $this->employeeReportQuery($request)
@@ -3837,21 +3577,6 @@ class HrReportController extends Controller
         $lineMap = collect($options['lines'])->mapWithKeys(fn ($r) => [
             $r->id => trim(($r->name ?? '') . (filled($r->slug ?? null) ? ' - ' . $r->slug : '')),
         ]);
-
-        // Salary Date shown on every salary print: an explicit ?salary_date= from
-        // the filter form always wins (this is what lets the same generated
-        // report be printed/re-printed under whatever date the user is actually
-        // disbursing on); with none given, falls back to the active Salary Key's
-        // own payment_date exactly as before, then today.
-        $salaryDateInput = $request->input('salary_date');
-        if (filled($salaryDateInput)) {
-            $salaryDate = Carbon::parse($salaryDateInput)->format('d M Y');
-        } else {
-            $salaryKey = HrSalaryKey::where('status', 'active')->latest('id')->first();
-            $salaryDate = $salaryKey?->payment_date
-                ? Carbon::parse($salaryKey->payment_date)->format('d M Y')
-                : now()->format('d M Y');
-        }
 
         return [
             'request' => $request,
@@ -3871,13 +3596,6 @@ class HrReportController extends Controller
             'fromLabel' => Carbon::parse($from)->format('d-M-Y'),
             'toLabel' => Carbon::parse($to)->format('d-M-Y'),
             'reportTypeLabel' => self::SALARY_REPORT_TYPES[$reportType],
-            'salaryDate' => $salaryDate,
-            // Checked -> show real signature lines for manual sign-off; unchecked
-            // (default) -> the report prints its own "system generated, no
-            // signature required" note instead (and the printMaster2 layout's
-            // duplicate copy of that same note is suppressed by each wrapper
-            // view's $hideGeneratedNote, so it's never shown twice).
-            'withSignature' => $request->boolean('with_signature'),
         ];
     }
 
@@ -3908,10 +3626,7 @@ class HrReportController extends Controller
             $month = (int) $request->input('month', now()->month);
             $year = (int) $request->input('year', $currentYear);
             $from = Carbon::create($year, $month, 1)->startOfMonth()->toDateString();
-            // Cap at today for the current month (a still-in-progress month must not
-            // report on days that haven't happened yet) — a past month's own end date
-            // is always earlier than today, so this has no effect on completed months.
-            $to = Carbon::create($year, $month, 1)->endOfMonth()->min(now())->toDateString();
+            $to = Carbon::create($year, $month, 1)->endOfMonth()->toDateString();
 
             $employees = $this->employeeReportQuery($request)
                 ->orderBy('section_id')
@@ -3963,10 +3678,7 @@ class HrReportController extends Controller
             $month = (int) $request->input('month', now()->month);
             $year = (int) $request->input('year', $currentYear);
             $from = Carbon::create($year, $month, 1)->startOfMonth()->toDateString();
-            // Cap at today for the current month (a still-in-progress month must not
-            // report on days that haven't happened yet) — a past month's own end date
-            // is always earlier than today, so this has no effect on completed months.
-            $to = Carbon::create($year, $month, 1)->endOfMonth()->min(now())->toDateString();
+            $to = Carbon::create($year, $month, 1)->endOfMonth()->toDateString();
 
             $employees = $this->employeeReportQuery($request)
                 ->orderBy('section_id')

@@ -35,8 +35,8 @@
     <div class="card">
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
             <h5 class="mb-0">Attendance List</h5>
-            <a href="{{ route('hr-center.machine-logs.index') }}" class="btn btn-sm ui-act ui-act-nav" title="Machine Log">
-                <i class="fa fa-list-alt"></i> Machine Log
+            <a href="{{ route('hr-center.machine-logs.index') }}" class="btn btn-sm btn-outline-info">
+                <i class="fa fa-list-alt mr-1"></i> Machine Log
             </a>
         </div>
         <div class="card-body">
@@ -110,13 +110,21 @@
                         <label class="mb-1">Date To</label>
                         <input type="date" name="date_to" class="form-control form-control-sm" value="{{ request('date_to', $dateTo ?? '') }}">
                     </div>
-                    <div class="col-md-2">
-                        <button type="submit" class="btn btn-sm ui-act ui-act-filter" title="Filter"><i class="fa-solid fa-filter"></i> Filter</button>
-                        <a href="{{ route('hr-center.attendances.index') }}" class="btn btn-sm ui-act ui-act-reset" title="Reset"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+                    <div class="col-auto d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                    </div>
+                    <div class="col-auto d-flex align-items-end">
+                        <a href="{{ route('hr-center.attendances.index') }}" class="btn btn-secondary btn-sm">Reset</a>
                     </div>
                 </div>
             </form>
 
+            @if(session('success'))
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    {{ session('success') }}
+                    <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+                </div>
+            @endif
 
             {{-- Group rows by employee --}}
             @php
@@ -153,11 +161,7 @@
                         @csrf
                         {{-- Preserve filter params --}}
                         @foreach(['employee','status','date_from','date_to','department','section','sub_section','classification','designation'] as $p)
-                            @if(is_array(request($p)))
-                                @foreach(request($p) as $v)
-                                    <input type="hidden" name="{{ $p }}[]" value="{{ $v }}">
-                                @endforeach
-                            @elseif(request($p))
+                            @if(request($p))
                                 <input type="hidden" name="{{ $p }}" value="{{ request($p) }}">
                             @endif
                         @endforeach
@@ -223,7 +227,9 @@
                         </div>
 
                         <div class="save-row">
-                            <button type="submit" class="btn btn-sm ui-act ui-act-save" title="Save"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+                            <button type="submit" class="btn btn-sm btn-success">
+                                <i class="fa fa-save mr-1"></i> Save
+                            </button>
                         </div>
                     </form>
                 </div>

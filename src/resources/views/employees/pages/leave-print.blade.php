@@ -266,11 +266,12 @@ body {
         $employeeMeta['section_bn']    ?? $employeeMeta['section']    ?? '',
         $employeeMeta['department_bn'] ?? $employeeMeta['department'] ?? '',
     ]));
-    // Leave types come from Masters -> Leave Info (admin/hr-center/masters/leave-infos)
-    // rather than a hardcoded checklist, so any type added/renamed there shows up here
-    // automatically. The applied leave's own type is the one ticked/highlighted.
-    $leaveTypeOptions = $leaveTypes ?? collect();
-    $selectedLeaveTypeId = (int) ($leave->leave_type_id ?? $leaveType->id ?? 0);
+    // Which leave type checkbox to tick
+    $leaveCode  = strtoupper(trim($leaveType->code ?? ''));
+    $isNaimitik = in_array($leaveCode, ['CL','NL']);
+    $isOsustha  = in_array($leaveCode, ['SL']);
+    $isArjit    = in_array($leaveCode, ['EL','AL']);
+    $isMaatri   = in_array($leaveCode, ['ML','MAT']);
     $sidebarRows = $leaveSummary ?? [];
 @endphp
 
@@ -279,7 +280,7 @@ body {
     {{-- ===== HEADER ===== --}}
     <div class="header">
         <div class="brand-logo">
-            <img src="{{ report_logo_url() }}" alt="logo" style="width:100%;height:100%;object-fit:contain;border-radius:50%;">
+            <img src="{{ asset(general()->logo()) }}" alt="logo" style="width:100%;height:100%;object-fit:contain;border-radius:50%;">
         </div>
         <div class="company-name">{{ $factory?->bn_name ?: $factory?->name }}</div>
         <div class="company-address">{{ $factory?->bn_address ?: $factory?->address }}</div>
@@ -287,7 +288,7 @@ body {
     </div>
 
     <div class="date-row">
-        তারিখ : <span class="dotted" style="width:180px; padding: 0 6px;">{{ bn_date($appDate, 'd/m/Y') }}</span>
+        তারিখ ঃ <span class="dotted" style="width:180px; padding: 0 6px;">{{ bn_date($appDate, 'd/m/Y') }}</span>
     </div>
 
     {{-- ===== MAIN TWO-COLUMN ===== --}}
@@ -344,11 +345,10 @@ body {
                 <span class="label">ছুটির ধরন</span>
                 <span class="colon">:</span>
                 <div class="checkbox-group">
-                    @forelse($leaveTypeOptions as $lt)
-                        <label class="cb"><span class="cb-box">@if((int) $lt->id === $selectedLeaveTypeId)✓@endif</span> {{ $lt->bn_name ?: $lt->name }}</label>
-                    @empty
-                        <label class="cb"><span class="cb-box">✓</span> {{ $leaveType->bn_name ?? $leaveType->name ?? '' }}</label>
-                    @endforelse
+                    <label class="cb"><span class="cb-box">@if($isNaimitik)✓@endif</span> নৈমিত্তিক</label>
+                    <label class="cb"><span class="cb-box">@if($isOsustha)✓@endif</span> অসুস্থতা</label>
+                    <label class="cb"><span class="cb-box">@if($isArjit)✓@endif</span> অর্জিত</label>
+                    <label class="cb"><span class="cb-box">@if($isMaatri)✓@endif</span> মাতৃত্বকালীন</label>
                 </div>
             </div>
 
@@ -383,7 +383,7 @@ body {
             <div style="margin-bottom:10px;">
                 <div style="display:flex; align-items:flex-start;">
                     <span class="sl">১১.</span>
-                    <span class="sub-title">বদলী ব্যক্তি (প্রযোজ্য ক্ষেত্রে) : ছুটিতে থাকাকালীন সময়ে তার দায়িত্ব পালন করবেন।</span>
+                    <span class="sub-title">বদলী ব্যক্তি (প্রযোজ্য ক্ষেত্রে) ঃ ছুটিতে থাকাকালীন সময়ে তার দায়িত্ব পালন করবেন।</span>
                 </div>
             </div>
 
@@ -417,7 +417,7 @@ body {
         <div class="right-col">
             <div class="sidebar">
                 <div class="sidebar-header">এ.এইচ.আর. ডিপার্টমেন্ট</div>
-                {{-- <div class="sidebar-subheader">চলতি বছরের ছুটির হিসাব</div>
+                <div class="sidebar-subheader">চলতি বছরের ছুটির হিসাব</div>
                 <table>
                     <thead>
                         <tr>
@@ -437,7 +437,7 @@ body {
                         </tr>
                         @endforeach
                     </tbody>
-                </table> --}}
+                </table>
 
                 <div class="recommender-box">
                     <div class="sig-label">স্বাক্ষর</div>
@@ -501,16 +501,16 @@ body {
             </div>
 
             <div class="form-row" style="margin-bottom:14px; align-items:center;">
-                <span class="line" style="padding: 0 5px;">{{ bn_date($leaveFrom) }}</span>
+                <span class="line" style="padding: 0 5px;">{{ $bnDate($leaveFrom) }}</span>
                 <span class="inline-word">থেকে</span>
-                <span class="line" style="padding: 0 5px;">{{ bn_date($leaveTo) }}</span>
+                <span class="line" style="padding: 0 5px;">{{ $bnDate($leaveTo) }}</span>
                 <span class="inline-word">তারিখ পর্যন্ত</span>
                 <span class="dotted" style="width:65px; margin:0 4px; text-align:center;">{{ $bnNum($totalDays) }}</span>
                 <span class="inline-word">দিন</span>
             </div>
 
             <div style="font-size:12px; font-weight:500; margin-bottom:12px;">
-                {{ $leaveType->bn_name ?? $leaveType->name ?? '' }} ছুটি প্রদান করা হয়েছে।
+                নৈমিত্তিক / অসুস্থতা / অর্জিত / মাতৃত্বকালীন ছুটি প্রদান করা হয়েছে।
             </div>
 
             <div style="margin-bottom:8px; display:flex; align-items:center; gap:6px; font-size:12px;">
@@ -532,10 +532,10 @@ body {
         {{-- PASS RIGHT --}}
         <div class="pass-right">
             <div class="pass-date-row">
-                তারিখ : <span class="dotted" style="width:140px;">&nbsp;</span>
+                তারিখ ঃ <span class="dotted" style="width:140px;">&nbsp;</span>
             </div>
 
-            {{-- <div class="sidebar">
+            <div class="sidebar">
                 <div class="sidebar-subheader">চলতি বছরের ছুটির হিসাব</div>
                 <table>
                     <thead>
@@ -557,7 +557,7 @@ body {
                         @endforeach
                     </tbody>
                 </table>
-            </div> --}}
+            </div>
 
             <div class="hr-sig-area">
                 <div class="hr-sig-line">&nbsp;</div>

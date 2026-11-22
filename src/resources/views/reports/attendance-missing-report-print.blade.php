@@ -63,8 +63,8 @@
 
 <div class="report-shell">
     <div class="report-head">
-        @if(!blank(report_logo_url()))
-            <img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+        @if(!blank(general()->logo()))
+            <img src="{{ asset(general()->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
         @endif
         <h3>{{ $company }}</h3>
         <p>{{ $address ?: 'N/A' }}</p>
@@ -86,8 +86,7 @@
                 <thead>
                     <tr>
                         <th style="width:12%;">Card No.</th>
-                        <th style="width:23%;">Name</th>
-                        <th style="width:10%;" class="tc">Join Date</th>
+                        <th style="width:28%;">Name</th>
                         <th style="width:15%;">Date</th>
                         <th style="width:22%;">Punching Time</th>
                         <th style="width:23%;">Missing Time</th>
@@ -105,7 +104,6 @@
                         <tr>
                             <td>{{ $employee ? $employee->employee_id : 'N/A' }}</td>
                             <td>{{ $employee ? $employee->name : 'N/A' }}</td>
-                            <td class="tc">{{ optional($employee?->joining_date)->format('d/m/Y') ?? '-' }}</td>
                             <td class="tc">{{ \Carbon\Carbon::parse($record->date)->format('d/m/Y') }}</td>
                             <td>{{ $punchingTime }}</td>
                             <td>
@@ -121,7 +119,7 @@
                 </tbody>
                 <tfoot>
                     <tr class="section-total-row">
-                        <td colspan="6">Section Total: {{ $sectionRecords->count() }}</td>
+                        <td colspan="5">Section Total: {{ $sectionRecords->count() }}</td>
                     </tr>
                 </tfoot>
             </table>

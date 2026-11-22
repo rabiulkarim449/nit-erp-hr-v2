@@ -1,6 +1,6 @@
 @extends('printMaster2')
 
-@section('title', $printTitle ?? 'Daily Manpower Report')
+@section('title', 'Daily Manpower Report')
 
 @push('css')
 <style>
@@ -100,14 +100,14 @@
 
 <div class="">
 <div class="head">
-    @if(!blank(report_logo_url()))
-        <img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+    @if(!blank(general()->logo()))
+        <img src="{{ asset(general()->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
     @endif
     <h3>{{ hr_factory('name') ?? 'Company Name' }}</h3>
     <div>{{ hr_factory('address') ?? '' }}</div>
 </div>
 
-    <div class="title-bar">{{ $printTitle ?? 'Daily Manpower Report' }}</div>
+    <div class="title-bar">Daily Manpower Report</div>
     <div class="as-on">As on Date&nbsp;&nbsp;{{ $reportDateLabel }}</div>
 
     <div class="day-stat">
@@ -118,7 +118,7 @@
     <table class="t">
         <thead>
             <tr>
-                <th rowspan="2" class="tl" style="width: 28%;">{{ $rowLabel ?? 'Section' }}</th>
+                <th rowspan="2" class="tl" style="width: 28%;">Section</th>
                 <th colspan="2">Man power</th>
                 <th rowspan="2" style="width: 7%;">Total</th>
                 <th colspan="3">Present</th>
@@ -147,7 +147,7 @@
                     <td class="tc b">{{ $row['present_total'] }}</td>
                     <td class="tc">{{ $row['absent'] }}</td>
                     <td class="tc b">{{ $row['others_total'] }}</td>
-                    <td class="tl" style="font-size:10px;">{{ $row['remarks'] ?? '' }}</td>
+                    <td></td>
                 </tr>
             @empty
                 <tr>
@@ -158,7 +158,7 @@
         @if(($rows->count() ?? 0) > 0)
             <tfoot>
                 <tr class="total-row">
-                    <td class="{{ isset($totalLabel) ? 'tl' : 'tc' }} b">{{ $totalLabel ?? 'Total' }}</td>
+                    <td class="tc b">Total</td>
                     <td class="tc">{{ $grand['female'] }}</td>
                     <td class="tc">{{ $grand['male'] }}</td>
                     <td class="tc b">{{ $grand['manpower_total'] }}</td>
@@ -167,7 +167,7 @@
                     <td class="tc b">{{ $grand['present_total'] }}</td>
                     <td class="tc">{{ $grand['absent'] }}</td>
                     <td class="tc b">{{ $grand['others_total'] }}</td>
-                    <td class="tl" style="font-size:10px;">{{ collect(['Off day' => $grand['off_day'] ?? 0, 'Gender not set' => $grand['gender_unset'] ?? 0])->filter()->map(fn ($n, $k) => $k . ': ' . $n)->implode(', ') }}</td>
+                    <td></td>
                 </tr>
             </tfoot>
         @endif

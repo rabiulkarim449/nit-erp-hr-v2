@@ -48,7 +48,7 @@
         'join_date'    => ['label' => 'Join Date',            'width' => 4.5, 'show' => false],
         'designation'  => ['label' => 'Designation',          'width' => 6,   'show' => true],
         'department'   => ['label' => 'Department',           'width' => 4.5, 'show' => true],
-        'section'      => ['label' => 'Section',              'width' => 4.5, 'show' => ! hr_hide_section_line()],
+        'section'      => ['label' => 'Section',              'width' => 4.5, 'show' => true],
         'grade'        => ['label' => 'Grade',                'width' => 2.5, 'show' => false],
         'basic'        => ['label' => 'Basic',                'width' => 3,   'show' => false],
         'house_rent'   => ['label' => 'H.R',                  'width' => 3,   'show' => false],
@@ -72,8 +72,8 @@
 @endphp
 
 <div class="report-head">
-    @if(!blank(report_logo_url()))
-        <img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+    @if(!blank(optional(general())->logo()))
+        <img src="{{ asset(optional(general())->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
     @endif
     <h3>{{ $company }}</h3>
     <p>{{ $address }}</p>

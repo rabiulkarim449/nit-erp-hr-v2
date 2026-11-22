@@ -6,11 +6,11 @@
 
 @section('contents')
 @include('hr::partials.report-loader')
-<div class="flex-grow-1">
+<div class="flex-grow-1 p-4">
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h4 class="mb-0">{{ $reportTitle }}</h4>
-            <a href="{{ route('hr-center.reports.index') }}" class="btn btn-sm ui-act ui-act-back" title="Back"><i class="fa-solid fa-arrow-left"></i> Back</a>
+            <a href="{{ route('hr-center.reports.index') }}" class="btn btn-light btn-sm">Back</a>
         </div>
         <div class="card-body">
             <form method="get" action="{{ route('hr-center.reports.show', $reportKey) }}">
@@ -118,7 +118,6 @@
                             <option value="regular" @selected(in_array('regular', (array)$request->employee_status))>Regular</option>
                             <option value="lefty" @selected(in_array('lefty', (array)$request->employee_status))>Lefty</option>
                             <option value="resign" @selected(in_array('resign', (array)$request->employee_status))>Resign</option>
-                            <option value="termination" @selected(in_array('termination', (array)$request->employee_status))>Termination</option>
                         </select>
                     </div>
 
@@ -163,10 +162,14 @@
 
                     <div class="col-md-3 mb-3 d-flex align-items-end">
                         <div class="w-100 d-flex gap-2 flex-wrap">
-                            <a href="{{ route('hr-center.reports.show', $reportKey) }}" class="btn btn-sm ui-act ui-act-reset" title="Reset"><i class="fa-solid fa-rotate-left"></i> Reset</a>
-                            <button type="submit" name="print" value="1" formtarget="_blank" id="reportPrintBtn" class="btn btn-sm ui-act ui-act-print" title="Print"><i class="fa-solid fa-print"></i> Print</button>
+                            <a href="{{ route('hr-center.reports.show', $reportKey) }}" class="btn btn-light btn-sm w-50 mr-2"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+                            <button type="submit" name="print" value="1" formtarget="_blank" id="reportPrintBtn" class="btn btn-primary btn-sm w-50">
+                                <i class="fa-solid fa-print"></i> Print
+                            </button>
                             {{-- Lock Apply button (posts to lock endpoint) --}}
-                            <button type="button" id="lockApplyBtn" class="btn btn-sm ui-act ui-act-lock" style="display:none;" title="Apply Lock"><i class="fa-solid fa-lock"></i> Apply Lock</button>
+                            <button type="button" id="lockApplyBtn" class="btn btn-warning btn-sm" style="display:none;">
+                                Apply Lock
+                            </button>
                         </div>
                     </div>
 

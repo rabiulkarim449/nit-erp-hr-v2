@@ -9,9 +9,15 @@
     <div class="card mb-3">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h4 class="mb-0">Employees</h4>
-            <a href="javascript:void(0)" class="btn btn-sm ui-act ui-act-create" data-toggle="modal" data-target="#CreateEmployeeModal" title="Create Employee"><i class="fa-solid fa-plus"></i> Create Employee</a>
+            <a href="javascript:void(0)" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#CreateEmployeeModal" title="Create Employee"><i class="fa-solid fa-plus"></i></a>
         </div>
         <div class="card-body">
+            @if(session('success'))
+                <div class="alert alert-success">{{ session('success') }}</div>
+            @endif
+            @if(session('error'))
+                <div class="alert alert-danger">{{ session('error') }}</div>
+            @endif
 
             @php
                 $classificationMap = collect($options['classifications'] ?? [])->pluck('name', 'id');
@@ -61,7 +67,6 @@
                         @endforeach
                     </select>
                 </div>
-                @unless(hr_hide_section_line())
                 <div class="col-md-2">
                     <label class="form-label mb-1">Section</label>
                     <select name="section_id" class="form-control form-control-sm">
@@ -80,7 +85,6 @@
                         @endforeach
                     </select>
                 </div>
-                @endunless
                 <div class="col-md-2">
                     <label class="form-label mb-1">Designation</label>
                     <select name="designation_id" class="form-control form-control-sm">
@@ -133,7 +137,6 @@
                         <option value="regular" @selected($request->status === 'regular')>Regular</option>
                         <option value="lefty" @selected($request->status === 'lefty')>Lefty</option>
                         <option value="resign" @selected($request->status === 'resign')>Resign</option>
-                        <option value="termination" @selected($request->status === 'termination')>Termination</option>
                         <option value="transfer" @selected($request->status === 'transfer')>Transfer</option>
                     </select>
                 </div>
@@ -145,100 +148,28 @@
                         <option value="inactive" @selected($request->is_active === 'inactive')>Inactive</option>
                     </select>
                 </div>
-                <div class="col-md-2">
-                    <button title="Filter" class="btn btn-sm ui-act ui-act-filter"><i class="fa-solid fa-filter"></i> Filter</button>
-                    <a title="Reset" href="{{ route('hr-center.employees.index') }}" class="btn btn-sm ui-act ui-act-reset"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+                <div class="col-md-1">
+                    <label class="form-label mb-1 d-block">&nbsp;</label>
+                    <button class="btn btn-secondary btn-sm w-100"><i class="fa-solid fa-filter"></i></button>
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label mb-1 d-block">&nbsp;</label>
+                    <a href="{{ route('hr-center.employees.index') }}" class="btn btn-light btn-sm w-100"><i class="fa-solid fa-rotate-left"></i></a>
                 </div>
             </form>
 
-            {{-- Regular / Lefty / Resign / Transfer kept apart: one tab each (same as the Status filter). --}}
-            @php
-                $statusTabs = ['' => ['All', 'secondary'], 'regular' => ['Regular', 'success'], 'lefty' => ['Lefty', 'warning'], 'resign' => ['Resign', 'danger'], 'termination' => ['Termination', 'dark'], 'transfer' => ['Transfer', 'info']];
-                $currentStatus = (string) $request->status;
-            @endphp
-            <ul class="nav nav-tabs mb-2 emp-status-tabs">
-                @foreach($statusTabs as $key => [$label, $color])
-                    @php $count = $key === '' ? ($statusCounts ?? collect())->sum() : (int) (($statusCounts ?? collect())[$key] ?? 0); @endphp
-                    <li class="nav-item">
-                        <a class="nav-link {{ $currentStatus === $key ? 'active font-weight-bold' : '' }}"
-                           href="{{ request()->fullUrlWithQuery(['status' => $key ?: null, 'page' => null]) }}">
-                            {{ $label }} <span class="badge badge-{{ $color }}">{{ $count }}</span>
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
-
-            <style>
-                /* Freeze Emp ID + Name while the list scrolls sideways. */
-                .emp-freeze-table { border-collapse: separate; border-spacing: 0; }
-                .emp-freeze-table .emp-freeze-id,
-                .emp-freeze-table .emp-freeze-name { position: sticky; z-index: 2; background-color: inherit; }
-                .emp-freeze-table tr { background-color: #fff; }
-                .emp-freeze-table thead tr { background-color: #f8f9fa; }
-                .emp-freeze-table .emp-freeze-id { left: 0; width: 90px; min-width: 90px; max-width: 90px; }
-                .emp-freeze-table .emp-freeze-name { left: 90px; min-width: 180px; box-shadow: 2px 0 3px -1px rgba(0,0,0,.15); }
-                .emp-freeze-table thead .emp-freeze-id,
-                .emp-freeze-table thead .emp-freeze-name { z-index: 3; }
-                .emp-drag-scroll { cursor: grab; }
-                .emp-drag-scroll a, .emp-drag-scroll button, .emp-drag-scroll .btn-custom { cursor: pointer; }
-                .emp-drag-scroll.is-dragging, .emp-drag-scroll.is-dragging * { cursor: grabbing !important; user-select: none; }
-            </style>
-            <script>
-                /* Hold the left or right mouse button on the list and move sideways to scroll it.
-                   Drags that start on a button, link or field are left alone; a click without
-                   movement still works as normal (left: select text / click, right: the menu). */
-                (function () {
-                    document.addEventListener('DOMContentLoaded', function () {
-                        document.querySelectorAll('.emp-drag-scroll').forEach(function (box) {
-                            var startX = 0, startLeft = 0, button = null, moved = false;
-                            box.addEventListener('mousedown', function (e) {
-                                if (e.button !== 0 && e.button !== 2) { return; }
-                                if (e.target.closest('a, button, input, select, textarea, label, .btn-custom')) { return; }
-                                button = e.button; moved = false;
-                                startX = e.pageX; startLeft = box.scrollLeft;
-                            });
-                            document.addEventListener('mousemove', function (e) {
-                                if (button === null) { return; }
-                                var dx = e.pageX - startX;
-                                if (!moved && Math.abs(dx) < 5) { return; }
-                                if (!moved) {
-                                    moved = true;
-                                    box.classList.add('is-dragging');
-                                    if (window.getSelection) { window.getSelection().removeAllRanges(); }
-                                }
-                                box.scrollLeft = startLeft - dx;
-                                e.preventDefault();
-                            });
-                            document.addEventListener('mouseup', function (e) {
-                                if (button === null || e.button !== button) { return; }
-                                button = null;
-                                box.classList.remove('is-dragging');
-                            });
-                            // After a drag, swallow the click / menu it would otherwise trigger.
-                            box.addEventListener('click', function (e) {
-                                if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; }
-                            }, true);
-                            box.addEventListener('contextmenu', function (e) {
-                                if (moved) { e.preventDefault(); moved = false; }
-                            });
-                        });
-                    });
-                })();
-            </script>
-            <div class="table-responsive emp-drag-scroll">
-                <table class="table table-bordered table-sm emp-freeze-table">
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm">
                     <thead>
                         <tr>
-                            <th class="emp-freeze-id">Emp ID</th>
-                            <th class="emp-freeze-name">Name</th>
+                            <th >Emp ID</th>
+                            <th>Name</th>
                             <th>Joining Date</th>
                             <th>Contact</th>
                             <th>Classification</th>
                             <th>Department</th>
-                            @unless(hr_hide_section_line())
                             <th>Section</th>
                             <th>Sub Section</th>
-                            @endunless
                             <th>Designation</th>
                             <th>Shift</th>
                             <th>Working Place</th>
@@ -267,45 +198,42 @@
                                 }
                                 $isActive = (string) ($employee->status ?? '') === '1' || (string) ($employee->status ?? '') === 'active';
                             @endphp
-                            <tr @if($employmentStatus === 'resign') style="background-color:#fde8e8;" @elseif($employmentStatus === 'lefty') style="background-color:#fff3dc;" @elseif($employmentStatus === 'termination') style="background-color:#eceff3;" @endif>
+                            <tr @if($employmentStatus === 'resign') style="background-color:#fde8e8;" @endif>
 
-                                <td class="emp-freeze-id">{{ $employee->employee_id }}</td>
-                                <td class="emp-freeze-name">{{ $employee->name }}</td>
+                                <td>{{ $employee->employee_id }}</td>
+                                <td>{{ $employee->name }}</td>
                                 <td>{{ optional($employee->joining_date)->format('d-M-Y') }}</td>
                                 <td>{{ $employee->mobile }}</td>
                                 <td>{{ $classificationMap->get($employee->employee_type) }}</td>
                                 <td>{{ $departmentMap->get($employee->department_id) }}</td>
-                                @unless(hr_hide_section_line())
                                 <td>{{ $sectionMap->get($employee->section_id) }}</td>
                                 <td>{{ $subSectionMap->get($employee->sub_section_id ?? data_get($profile, 'sub_section_id')) }}</td>
-                                @endunless
                                 <td>{{ $designationMap->get($employee->designation_id) }}</td>
                                 <td>{{ $shiftMap->get($employee->shift_id) }}</td>
                                 <td>{{ $workingPlaceMap->get($employee->working_place_id ?? data_get($profile, 'working_place_id')) }}</td>
                                 <td>{{ $lineMap->get($employee->line_number) }}</td>
                                 <td>{{ $weekend }}</td>
-                                <td><span class="badge badge-{{ ['lefty' => 'warning', 'resign' => 'danger', 'termination' => 'dark', 'transfer' => 'info'][$employmentStatus] ?? 'success' }}">{{ ucfirst($employmentStatus) }}</span></td>
+                                <td>{{ ucfirst($employmentStatus) }}</td>
                                 <td>{{ $isActive ? 'Active' : 'Inactive' }}</td>
                                 <td >
-                                    <a href="{{ route('hr-center.employees.show', $employee->id) }}" class="btn-custom ui-act ui-act-view" title="View Full Profile"><i class="fa-solid fa-eye"></i></a>
-                                    <a href="javascript:void(0)" class="btn-custom ui-act ui-act-edit" data-toggle="modal" data-target="#EditEmployeeModal_{{ $employee->id }}" title="Edit Profile"><i class="fa-solid fa-pen-to-square"></i></a>
-                                    <a href="javascript:void(0)" class="btn-custom ui-act ui-act-emp-basic" data-toggle="modal" data-target="#BasicInfoModal_{{ $employee->id }}" title="Basic Info"><i class="fa-solid fa-circle-info"></i></a>
-                                    <a href="javascript:void(0)" class="btn-custom ui-act ui-act-emp-salary" data-toggle="modal" data-target="#SalaryModal_{{ $employee->id }}" title="Salary Info"><i class="fa-solid fa-money-bill-wave"></i></a>
-                                    <a href="javascript:void(0)" class="btn-custom ui-act ui-act-emp-address" data-toggle="modal" data-target="#AddressModal_{{ $employee->id }}" title="Address"><i class="fa-solid fa-location-dot"></i></a>
-                                    <a href="javascript:void(0)" class="btn-custom ui-act ui-act-emp-nominee" data-toggle="modal" data-target="#NomineeModal_{{ $employee->id }}" title="Nominee Information"><i class="fa-solid fa-people-arrows"></i></a>
-                                    <a href="javascript:void(0)" class="btn-custom ui-act ui-act-emp-age" data-toggle="modal" data-target="#AgeModal_{{ $employee->id }}" title="Age Verification"><i class="fa-solid fa-id-card"></i></a>
-                                    <a href="javascript:void(0)" class="btn-custom ui-act ui-act-emp-lefty" data-toggle="modal" data-target="#LeftyModal_{{ $employee->id }}" title="Lefty"><i class="fa-solid fa-user-clock"></i></a>
-                                    <a href="javascript:void(0)" class="btn-custom ui-act ui-act-emp-separation" data-toggle="modal" data-target="#ResignModal_{{ $employee->id }}" title="Resign"><i class="fa-solid fa-person-walking-arrow-right"></i></a>
-                                    <a href="javascript:void(0)" class="btn-custom ui-act ui-act-emp-settlement" data-toggle="modal" data-target="#FinalSettlementModal_{{ $employee->id }}" title="Final Settlement Info"><i class="fa-solid fa-file-invoice-dollar"></i></a>
-                                    <a href="{{ route('hr-center.employees.increments.page', $employee->id) }}" class="btn-custom ui-act ui-act-emp-increment" title="Salary Increment Info"><i class="fa-solid fa-arrow-trend-up"></i></a>
-                                    <a href="{{ route('hr-center.employees.earnings.page', $employee->id) }}" class="btn-custom ui-act ui-act-emp-earning" title="Earnings &amp; Deductions"><i class="fa-solid fa-scale-balanced"></i></a>
-                                    <a href="{{ route('hr-center.employees.leaves.page', $employee->id) }}" class="btn-custom ui-act ui-act-emp-leave" title="Leave Table"><i class="fa-solid fa-calendar-days"></i></a>
-                                    <a href="{{ route('hr-center.employees.documents.page', $employee->id) }}" class="btn-custom ui-act ui-act-emp-document" title="Documents"><i class="fa-solid fa-folder-open"></i></a>
-                                    <form method="post" action="{{ route('hr-center.employees.destroy', $employee->id) }}" style="display:inline" class="no-loader">@csrf @method('delete')<button type="button" class="btn-custom ui-act ui-act-delete" title="Delete Employee" style="" onclick="if(confirm('Are you sure you want to delete this employee?')){if(typeof XLoader!=='undefined')XLoader.show();this.closest('form').submit();}"><i class="fa-solid fa-trash"></i></button></form>
+                                    <a href="{{ route('hr-center.employees.show', $employee->id) }}" class="btn-custom" title="View Full Profile"><i class="fa-solid fa-eye"></i></a>
+                                    <a href="javascript:void(0)" class="btn-custom" data-toggle="modal" data-target="#EditEmployeeModal_{{ $employee->id }}" title="Edit Profile"><i class="fa-solid fa-pen"></i></a>
+                                    <a href="javascript:void(0)" class="btn-custom" data-toggle="modal" data-target="#BasicInfoModal_{{ $employee->id }}" title="Basic Info"><i class="fa-solid fa-circle-info"></i></a>
+                                    <a href="javascript:void(0)" class="btn-custom" data-toggle="modal" data-target="#SalaryModal_{{ $employee->id }}" title="Salary Info"><i class="fa-solid fa-money-bill-wave"></i></a>
+                                    <a href="javascript:void(0)" class="btn-custom" data-toggle="modal" data-target="#AddressModal_{{ $employee->id }}" title="Address"><i class="fa-solid fa-location-dot"></i></a>
+                                    <a href="javascript:void(0)" class="btn-custom" data-toggle="modal" data-target="#NomineeModal_{{ $employee->id }}" title="Nominee Information"><i class="fa-solid fa-people-arrows"></i></a>
+                                    <a href="javascript:void(0)" class="btn-custom" data-toggle="modal" data-target="#AgeModal_{{ $employee->id }}" title="Age Verification"><i class="fa-solid fa-id-card"></i></a>
+                                    <a href="javascript:void(0)" class="btn-custom" data-toggle="modal" data-target="#ResignModal_{{ $employee->id }}" title="Lefty / Resign"><i class="fa-solid fa-right-from-bracket"></i></a>
+                                    <a href="javascript:void(0)" class="btn-custom" data-toggle="modal" data-target="#FinalSettlementModal_{{ $employee->id }}" title="Final Settlement Info"><i class="fa-solid fa-file-invoice"></i></a>
+                                    <a href="{{ route('hr-center.employees.increments.page', $employee->id) }}" class="btn-custom" title="Salary Increment Info"><i class="fa-solid fa-arrow-trend-up"></i></a>
+                                    <a href="{{ route('hr-center.employees.earnings.page', $employee->id) }}" class="btn-custom" title="Earnings &amp; Deductions"><i class="fa-solid fa-scale-balanced"></i></a>
+                                    <a href="{{ route('hr-center.employees.leaves.page', $employee->id) }}" class="btn-custom" title="Leave Table"><i class="fa-solid fa-calendar-days"></i></a>
+                                    <a href="{{ route('hr-center.employees.documents.page', $employee->id) }}" class="btn-custom" title="Documents"><i class="fa-solid fa-folder-open"></i></a>
+                                    <form method="post" action="{{ route('hr-center.employees.destroy', $employee->id) }}" style="display:inline" class="no-loader">@csrf @method('delete')<button type="button" class="btn-custom danger" title="Delete Employee" style="" onclick="if(confirm('Are you sure you want to delete this employee?')){if(typeof XLoader!=='undefined')XLoader.show();this.closest('form').submit();}"><i class="fa-solid fa-trash"></i></button></form>
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="{{ hr_hide_section_line() ? 14 : 16 }}" class="text-center">No employee found.</td></tr>
+                            <tr><td colspan="16" class="text-center">No employee found.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -329,8 +257,8 @@
                     @include('hr::employees.partials.profile-fields', ['employee' => $newEmployee, 'options' => $options])
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Close"><i class="fa-solid fa-ban"></i> Close</button>
-                    <button type="submit" class="btn btn-sm ui-act ui-act-save" title="Save"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+                    <button type="button" class="btn btn-light btn-sm" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Save</button>
                 </div>
             </form>
         </div>
@@ -349,7 +277,7 @@
                     <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
                 </div>
                 <div class="modal-body">@include('hr::employees.partials.profile-fields', ['employee' => $employee, 'options' => $options])</div>
-                <div class="modal-footer"><button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Close"><i class="fa-solid fa-ban"></i> Close</button><button type="submit" class="btn btn-sm ui-act ui-act-save" title="Update"><i class="fa-solid fa-floppy-disk"></i> Update</button></div>
+                <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-dismiss="modal">Close</button><button type="submit" class="btn btn-primary btn-sm">Update</button></div>
             </form>
         </div>
     </div>
@@ -359,7 +287,7 @@
     <div class="modal-dialog modal-md" role="document"><div class="modal-content"><form method="post" action="{{ route('hr-center.employees.salary.update', $employee->id) }}">@csrf @method('put')
         <div class="modal-header"><h5 class="modal-title">Salary Info</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
         <div class="modal-body">@include('hr::employees.partials.salary-fields', ['employee' => $employee])</div>
-        <div class="modal-footer"><button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Close"><i class="fa-solid fa-ban"></i> Close</button><button type="submit" class="btn btn-sm ui-act ui-act-save" title="Save"><i class="fa-solid fa-floppy-disk"></i> Save</button></div>
+        <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-dismiss="modal">Close</button><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
     </form></div></div>
 </div>
 
@@ -367,7 +295,7 @@
     <div class="modal-dialog modal-md" role="document"><div class="modal-content"><form method="post" action="{{ route('hr-center.employees.address.update', $employee->id) }}">@csrf @method('put')
         <div class="modal-header"><h5 class="modal-title">Address</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
         <div class="modal-body">@include('hr::employees.partials.address-fields', ['employee' => $employee, 'options' => $options])</div>
-        <div class="modal-footer"><button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Close"><i class="fa-solid fa-ban"></i> Close</button><button type="submit" class="btn btn-sm ui-act ui-act-save" title="Save"><i class="fa-solid fa-floppy-disk"></i> Save</button></div>
+        <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-dismiss="modal">Close</button><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
     </form></div></div>
 </div>
 
@@ -375,7 +303,7 @@
     <div class="modal-dialog modal-md" role="document"><div class="modal-content"><form method="post" action="{{ route('hr-center.employees.nominee.update', $employee->id) }}" enctype="multipart/form-data">@csrf @method('put')
         <div class="modal-header"><h5 class="modal-title">Nominee Information</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
         <div class="modal-body">@include('hr::employees.partials.nominee-fields', ['employee' => $employee, 'options' => $options])</div>
-        <div class="modal-footer"><button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Close"><i class="fa-solid fa-ban"></i> Close</button><button type="submit" class="btn btn-sm ui-act ui-act-save" title="Save"><i class="fa-solid fa-floppy-disk"></i> Save</button></div>
+        <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-dismiss="modal">Close</button><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
     </form></div></div>
 </div>
 
@@ -383,32 +311,15 @@
     <div class="modal-dialog" role="document"><div class="modal-content"><form method="post" action="{{ route('hr-center.employees.age.update', $employee->id) }}">@csrf @method('put')
         <div class="modal-header"><h5 class="modal-title">Age Verification Information</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
         <div class="modal-body">@include('hr::employees.partials.age-fields', ['employee' => $employee])</div>
-        <div class="modal-footer"><button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Close"><i class="fa-solid fa-ban"></i> Close</button><button type="submit" class="btn btn-sm ui-act ui-act-save" title="Save"><i class="fa-solid fa-floppy-disk"></i> Save</button></div>
-    </form></div></div>
-</div>
-
-<div class="modal fade" id="LeftyModal_{{ $employee->id }}" tabindex="-1" role="dialog">
-    <div class="modal-dialog" role="document"><div class="modal-content"><form method="post" action="{{ route('hr-center.employees.resign.update', $employee->id) }}">@csrf @method('put')
-        <div class="modal-header"><h5 class="modal-title">Lefty Information</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
-        <div class="modal-body">@include('hr::employees.partials.resign-fields', ['employee' => $employee, 'mode' => 'lefty'])</div>
-        <div class="modal-footer">
-            <button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Close"><i class="fa-solid fa-ban"></i> Close</button>
-            <button type="submit" class="btn btn-sm ui-act ui-act-save" title="Save"><i class="fa-solid fa-floppy-disk"></i> Save</button>
-        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-dismiss="modal">Close</button><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
     </form></div></div>
 </div>
 
 <div class="modal fade" id="ResignModal_{{ $employee->id }}" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document"><div class="modal-content"><form method="post" action="{{ route('hr-center.employees.resign.update', $employee->id) }}">@csrf @method('put')
-        <div class="modal-header"><h5 class="modal-title">Resign Information</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
-        <div class="modal-body">@include('hr::employees.partials.resign-fields', ['employee' => $employee, 'mode' => 'resign'])</div>
-        <div class="modal-footer">
-            @if($employee->employment_status === 'resign')
-                <a href="{{ route('hr-center.employees.resign.print.show', $employee->id) }}" target="_blank" class="btn btn-sm mr-auto ui-act ui-act-print" title="Print Resign"><i class="fa-solid fa-print"></i> Print Resign</a>
-            @endif
-            <button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Close"><i class="fa-solid fa-ban"></i> Close</button>
-            <button type="submit" class="btn btn-sm ui-act ui-act-save" title="Save"><i class="fa-solid fa-floppy-disk"></i> Save</button>
-        </div>
+        <div class="modal-header"><h5 class="modal-title">Lefty & Resign Information</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
+        <div class="modal-body">@include('hr::employees.partials.resign-fields', ['employee' => $employee])</div>
+        <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-dismiss="modal">Close</button><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
     </form></div></div>
 </div>
 
@@ -416,7 +327,7 @@
     <div class="modal-dialog" role="document"><div class="modal-content"><form method="post" action="{{ route('hr-center.employees.final-settlement.update', $employee->id) }}">@csrf @method('put')
         <div class="modal-header"><h5 class="modal-title">Final Settlement Information</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
         <div class="modal-body">@include('hr::employees.partials.final-settlement-fields', ['employee' => $employee])</div>
-        <div class="modal-footer"><button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Close"><i class="fa-solid fa-ban"></i> Close</button><button type="submit" class="btn btn-sm ui-act ui-act-save" title="Save"><i class="fa-solid fa-floppy-disk"></i> Save</button></div>
+        <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-dismiss="modal">Close</button><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
     </form></div></div>
 </div>
 
@@ -424,8 +335,15 @@
     <div class="modal-dialog modal-md" role="document"><div class="modal-content"><form method="post" action="{{ route('hr-center.employees.basic-info.update', $employee->id) }}">@csrf @method('put')
         <div class="modal-header"><h5 class="modal-title">Basic Info — {{ $employee->name }}</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
         <div class="modal-body">@include('hr::employees.partials.basic-info-fields', ['employee' => $employee, 'basicInfoOptions' => $basicInfoOptions ?? [], 'options' => $options ?? []])</div>
-        <div class="modal-footer"><button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Close"><i class="fa-solid fa-ban"></i> Close</button><button type="submit" class="btn btn-sm ui-act ui-act-save" title="Save"><i class="fa-solid fa-floppy-disk"></i> Save</button></div>
+        <div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-dismiss="modal">Close</button><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
     </form></div></div>
 </div>
 @endforeach
 @endsection
+@push('css')
+<style>
+    .btn-custom{
+        padding: 3px 5px !important;
+    }
+</style>
+@endpush

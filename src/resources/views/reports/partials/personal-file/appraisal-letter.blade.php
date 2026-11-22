@@ -82,7 +82,6 @@
 @else
 
 <div class="appraisal-header">
-    @if(report_logo_url())<img src="{{ report_logo_url() }}" alt="Logo" style="display:block;height:50px;max-width:160px;object-fit:contain;margin:0 auto 4px;">@endif
     <h3 style="margin:0;">{{ $companyName }}</h3>
     <div>{{ $companyAddress }}</div>
     <div class="appraisal-title">{{ $t('পদোন্নতি ও বেতনবৃদ্ধি মূল্যায়ন ফরম', 'Promotion and Salary Increment Appraisal Form') }}</div>
@@ -91,7 +90,7 @@
 <table style="width:100%; border:none; margin-bottom:2px;">
     <tr>
         <td style="border:none; font-weight:600;">{{ $t('নাম', 'Name') }}: {{ $employeeName }}</td>
-        <td style="border:none; font-weight:600;">@unless(hr_hide_section_line()){{ $t('সেকশন', 'Section') }}: {{ $section }}@endunless</td>
+        <td style="border:none; font-weight:600;">{{ $t('সেকশন', 'Section') }}: {{ $section }}</td>
         <td style="border:none; text-align:right; font-weight:600;">{{ $t('কার্ড নম্বর', 'Card No.') }}: {{ $cardNo }}</td>
         <td style="border:none; text-align:right; font-weight:600;">{{ $t('যোগদানের তারিখ', 'Joining Date') }}: {{ $joiningDate }}</td>
     </tr>

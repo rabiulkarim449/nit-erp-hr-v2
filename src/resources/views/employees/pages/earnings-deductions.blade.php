@@ -5,17 +5,18 @@
 @endsection
 
 @section('contents')
-<div class="flex-grow-1">
+<div class="flex-grow-1 p-4">
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h4 class="mb-0">Others Earnings & Deductions: {{ $employee->name }}</h4>
             <div class="d-flex align-items-center" style="gap: 8px;">
-                <a href="javascript:void(0)" class="btn btn-sm ui-act ui-act-create" data-toggle="modal" data-target="#CreateAdvanceApplicationModal" title="Advance Application"><i class="fa-solid fa-plus"></i> Advance Application</a>
-                <a href="javascript:void(0)" class="btn btn-sm ui-act ui-act-create" data-toggle="modal" data-target="#CreateEarningsDeductionModal" title="Add Entry"><i class="fa-solid fa-plus"></i> Add Entry</a>
-                <a href="{{ route('hr-center.employees.index') }}" class="btn btn-sm ui-act ui-act-back" title="Back"><i class="fa-solid fa-arrow-left"></i> Back</a>
+                <a href="javascript:void(0)" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#CreateEarningsDeductionModal">Add Entry</a>
+                <a href="{{ route('hr-center.employees.index') }}" class="btn btn-light btn-sm">Back</a>
             </div>
         </div>
         <div class="card-body">
+            @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+            @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
 
             <div class="card border mb-3">
                 <div class="card-body py-3">
@@ -56,63 +57,17 @@
                                 <td>{{ number_format((float) data_get($row, 'deductions', 0), 2) }}</td>
                                 <td>{{ data_get($row, 'remarks') ?: '-' }}</td>
                                 <td>
-                                    <a href="javascript:void(0)" class="btn-custom ui-act ui-act-edit" data-toggle="modal" data-target="#EditEarningsDeductionModal_{{ $loop->index }}" title="Edit"><i class="fa-solid fa-pen-to-square"></i></a>
+                                    <a href="javascript:void(0)" class="btn-custom yellow" data-toggle="modal" data-target="#EditEarningsDeductionModal_{{ $loop->index }}" title="Edit"><i class="fa-solid fa-pen"></i></a>
                                     <form method="post" action="{{ route('hr-center.employees.earnings.delete', $employee->id) }}" style="display:inline-block" onsubmit="return confirm('Delete this entry?');">
                                         @csrf
                                         @method('delete')
                                         <input type="hidden" name="identifier" value="{{ data_get($row, 'identifier') }}">
-                                        <button type="submit" class="btn-custom ui-act ui-act-delete" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                                        <button type="submit" class="btn-custom danger" title="Delete"><i class="fa-solid fa-trash"></i></button>
                                     </form>
                                 </td>
                             </tr>
                         @empty
                             <tr><td colspan="9" class="text-center">No data found.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            {{-- Saved salary advance application letters: record + print + HR & Accounts approval; they change no figure above. --}}
-            <h6 class="mt-4 mb-2">Advance Applications <small class="text-muted">(print only — not counted in any calculation)</small></h6>
-            <div class="table-responsive">
-                <table class="table table-bordered table-sm">
-                    <thead>
-                        <tr>
-                            <th>Application Date</th>
-                            <th>Amount</th>
-                            <th>Reason</th>
-                            <th>Deduct From</th>
-                            <th>Approval</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($advanceApplications as $application)
-                            <tr>
-                                <td>{{ $application->application_date->format('d M Y') }}</td>
-                                <td>{{ number_format((float) $application->amount, 2) }}</td>
-                                <td>{{ $application->reason ?: '-' }}</td>
-                                <td>{{ $application->deduction_month?->format('F Y') ?? 'Next month' }}</td>
-                                <td>
-                                    @php $approval = ($advanceApprovals ?? collect())->get($application->id); @endphp
-                                    @if($approval)
-                                        <span class="badge {{ ['approved' => 'badge-success', 'rejected' => 'badge-danger', 'cancelled' => 'badge-secondary'][$approval->status] ?? 'badge-warning' }}"
-                                              title="{{ $approval->remarks }}">{{ ucfirst($approval->status) }}</span>
-                                    @else
-                                        -
-                                    @endif
-                                </td>
-                                <td>
-                                    <a href="{{ route('hr-center.employees.advance-applications.print', [$employee->id, $application->id]) }}" target="_blank" class="btn-custom ui-act ui-act-print" title="Print"><i class="fa-solid fa-print"></i></a>
-                                    <form method="post" action="{{ route('hr-center.employees.advance-applications.destroy', [$employee->id, $application->id]) }}" style="display:inline-block" onsubmit="return confirm('Delete this application?');">
-                                        @csrf
-                                        @method('delete')
-                                        <button type="submit" class="btn-custom ui-act ui-act-delete" title="Delete"><i class="fa-solid fa-trash"></i></button>
-                                    </form>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="6" class="text-center">No advance application yet.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -142,8 +97,8 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Close"><i class="fa-solid fa-ban"></i> Close</button>
-                    <button type="submit" class="btn btn-sm ui-act ui-act-save" title="Save"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+                    <button type="button" class="btn btn-light btn-sm" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Save</button>
                 </div>
             </form>
         </div>
@@ -174,46 +129,12 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Close"><i class="fa-solid fa-ban"></i> Close</button>
-                    <button type="submit" class="btn btn-sm ui-act ui-act-save" title="Update"><i class="fa-solid fa-floppy-disk"></i> Update</button>
+                    <button type="button" class="btn btn-light btn-sm" data-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Update</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 @endforeach
-<div class="modal fade" id="CreateAdvanceApplicationModal" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content">
-            <form method="post" action="{{ route('hr-center.employees.advance-applications.store', $employee->id) }}">
-                @csrf
-                <div class="modal-header">
-                    <h5 class="modal-title">Salary Advance Application (অগ্রিম বেতনের জন্য আবেদন)</h5>
-                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
-                </div>
-                <div class="modal-body">
-                    <p class="text-muted small mb-2">Saves the application, opens it for printing and mails HR &amp; Accounts for approval. It does not add an advance to Earnings &amp; Deductions or change any salary figure.</p>
-                    <div class="row">
-                        <div class="col-md-3 mb-2"><label class="mb-1">Application Date <span class="text-danger">*</span></label><input type="date" name="application_date" value="{{ old('application_date', now()->toDateString()) }}" class="form-control form-control-sm" required></div>
-                        <div class="col-md-3 mb-2"><label class="mb-1">Amount (Tk) <span class="text-danger">*</span></label><input type="number" step="0.01" min="1" name="amount" value="{{ old('amount') }}" class="form-control form-control-sm" required></div>
-                        <div class="col-md-3 mb-2"><label class="mb-1">Reason</label><input type="text" name="reason" value="{{ old('reason', \ME\Hr\Models\HrAdvanceApplication::DEFAULT_REASON) }}" class="form-control form-control-sm" maxlength="255"></div>
-                        <div class="col-md-3 mb-2"><label class="mb-1">Deduct From (month)</label><input type="month" name="deduction_month" value="{{ old('deduction_month', now()->addMonthNoOverflow()->format('Y-m')) }}" class="form-control form-control-sm"></div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-sm ui-act ui-act-cancel" data-dismiss="modal" title="Close"><i class="fa-solid fa-ban"></i> Close</button>
-                    <button type="submit" class="btn btn-sm ui-act ui-act-print" title="Save & Print"><i class="fa-solid fa-print"></i> Save &amp; Print</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
 @endsection
-
-@push('js')
-<script>
-@if(session('printed_advance_application_id'))
-    window.open('{{ route("hr-center.employees.advance-applications.print", [$employee->id, session("printed_advance_application_id")]) }}', '_blank');
-@endif
-</script>
-@endpush

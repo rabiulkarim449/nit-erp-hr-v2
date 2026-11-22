@@ -28,8 +28,8 @@
 @endphp
 
 <div class="report-head">
-    @if(!blank(report_logo_url()))
-        <img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+    @if(!blank(general()->logo()))
+        <img src="{{ asset(general()->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
     @endif
     <h3>{{ $company }}</h3>
     <p>{{ $address }}</p>
@@ -54,11 +54,11 @@
                 <th>Emp. ID</th>
                 <th>Name</th>
                 <th>Department</th>
-                @unless(hr_hide_section_line())<th>Section</th>@endunless
-                @unless(hr_hide_section_line())<th>Sub Section</th>@endunless
+                <th>Section</th>
+                <th>Sub Section</th>
                 <th>Designation</th>
                 <th>Join Date</th>
-                @unless(hr_hide_section_line())<th>Block/Line</th>@endunless
+                <th>Block/Line</th>
                 <th>Present Days</th>
                 <th>Bonus Amount</th>
                 <th>Signature</th>
@@ -68,7 +68,7 @@
             @php
                 $sl = 1;
                 $totalBonus = 0;
-                $totalColspan = ($withPicture ? 11 : 10) - (hr_hide_section_line() ? 3 : 0);
+                $totalColspan = $withPicture ? 11 : 10;
             @endphp
             @foreach($deptEmps as $employee)
                 @php
@@ -94,11 +94,11 @@
                     <td>{{ $employee->employee_id }}</td>
                     <td>{{ $employeeData['employee_name'] }}</td>
                     <td>{{ $employeeData['department'] }}</td>
-                    @unless(hr_hide_section_line())<td>{{ $employeeData['section'] }}</td>@endunless
-                    @unless(hr_hide_section_line())<td>{{ $employeeData['sub_section'] }}</td>@endunless
+                    <td>{{ $employeeData['section'] }}</td>
+                    <td>{{ $employeeData['sub_section'] }}</td>
                     <td>{{ $employeeData['designation'] }}</td>
                     <td>{{ optional($employee->joining_date)->format('d-M-Y') ?? 'N/A' }}</td>
-                    @unless(hr_hide_section_line())<td>{{ $lineMap->get($employee->line_number, 'N/A') }}</td>@endunless
+                    <td>{{ $lineMap->get($employee->line_number, 'N/A') }}</td>
                     <td class="tc">{{ $present }}</td>
                     <td class="tr">{{ $fmt($bonus) }}</td>
                     <td></td>

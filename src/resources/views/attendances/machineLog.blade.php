@@ -6,11 +6,13 @@
 
 @push('css')
 <style>
-    .badge-finger  { background:#e0f4f8; color:#155e75; }
-    .badge-face    { background:#efe9fb; color:#5b21b6; }
-    .badge-manual  { background:#eef1f5; color:#334155; }
-    .badge-matched { background:#e3f6ea; color:#166534; }
-    .badge-unmatched { background:#fde8e8; color:#b91c1c; }
+    .badge-finger  { background:#17a2b8; color:#fff; }
+    .badge-face    { background:#6f42c1; color:#fff; }
+    .badge-manual  { background:#6c757d; color:#fff; }
+    .badge-matched { background:#28a745; color:#fff; }
+    .badge-unmatched { background:#dc3545; color:#fff; }
+    .log-table td, .log-table th { vertical-align: middle; font-size:.9rem; padding:6px 10px; }
+    .filter-bar .form-control, .filter-bar .btn { height:36px; font-size:.88rem; }
 </style>
 @endpush
 
@@ -21,8 +23,8 @@
     <div class="card shadow-sm border-0">
         <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h5 class="mb-0"><i class="fa fa-list-alt mr-2 text-info"></i> Machine Attendance Log</h5>
-            <a href="{{ route('hr-center.attendances.index') }}" class="btn btn-sm ui-act ui-act-nav" title="Attendance">
-                <i class="fa fa-calendar-check"></i> Attendance
+            <a href="{{ route('hr-center.attendances.index') }}" class="btn btn-sm btn-outline-primary">
+                <i class="fa fa-calendar-check mr-1"></i> Attendance
             </a>
         </div>
 
@@ -60,8 +62,12 @@
                         </select>
                     </div>
                     <div class="col-md-1 d-flex gap-1">
-                        <button type="submit" class="btn btn-sm ui-act ui-act-filter" title="Filter"><i class="fa-solid fa-filter"></i> Filter</button>
-                        <a href="{{ route('hr-center.machine-logs.index') }}" class="btn btn-sm ui-act ui-act-reset" title="Reset"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            <i class="fa fa-filter"></i>
+                        </button>
+                        <a href="{{ route('hr-center.machine-logs.index') }}" class="btn btn-outline-secondary flex-grow-1">
+                            <i class="fa fa-times"></i>
+                        </a>
                     </div>
                 </div>
             </form>

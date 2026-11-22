@@ -48,12 +48,14 @@ body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; }
 @php
 	$company = hr_factory('name') ?? 'Company Name';
 	$address = hr_factory('address') ?? '';
+	$salaryKey = \ME\Hr\Models\HrSalaryKey::where('status', 'active')->latest('id')->first();
+	$salaryDate = $salaryKey?->payment_date ? \Carbon\Carbon::parse($salaryKey->payment_date)->format('d M Y') : now()->format('d M Y');
 	$fmt = fn($v) => number_format((float) $v, 2);
 @endphp
 
 <div class="rpt-header">
-	@if(!blank(report_logo_url()))
-		<img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+	@if(!blank(optional(general())->logo()))
+		<img src="{{ asset(optional(general())->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
 	@endif
 	<h2>{{ $company }}</h2>
 	<p>{{ $address }}</p>
@@ -107,7 +109,7 @@ body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; }
 					<th>Emp. ID</th>
 					<th>Name</th>
 					<th>Designation</th>
-					@unless(hr_hide_section_line())<th>Section</th>@endunless
+					<th>Section</th>
 					<th>Join Date</th>
 					<th>Job Age</th>
 					@if($hasPctPolicy)
@@ -140,7 +142,7 @@ body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; }
 						<td>{{ $employee->employee_id }}</td>
 						<td>{{ $language === 'bn' && $employee->bn_name ? $employee->bn_name : $employee->name }}</td>
 						<td>{{ $designationMap->get($employee->designation_id)['name'] ?? 'N/A' }}</td>
-						@unless(hr_hide_section_line())<td>{{ $sectionMap->get($employee->section_id, 'N/A') }}</td>@endunless
+						<td>{{ $sectionMap->get($employee->section_id, 'N/A') }}</td>
 						<td class="tc">{{ optional($employee->joining_date)->format('d-M-y') ?? '-' }}</td>
 						<td class="tc">{{ $bd['job_age'] }}</td>
 						@if($hasPctPolicy)
@@ -154,7 +156,7 @@ body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; }
 					</tr>
 				@endforeach
 				@php
-					$totalCols    = ($withPicture ? 12 : 11) + ($hasPctPolicy ? 2 : 0) - (hr_hide_section_line() ? 1 : 0);
+					$totalCols    = ($withPicture ? 12 : 11) + ($hasPctPolicy ? 2 : 0);
 					$totalColspan = $totalCols - 3;
 				@endphp
 				<tr class="summary-row">
@@ -173,7 +175,7 @@ body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; }
 	<table class="t" style="margin-top:0;">
 		<tfoot>
 			<tr class="grand-total">
-				<td colspan="{{ ($withPicture ? 12 : 11) + ($hasPctPolicy ? 2 : 0) - 1 - (hr_hide_section_line() ? 1 : 0) }}" class="tr">
+				<td colspan="{{ ($withPicture ? 12 : 11) + ($hasPctPolicy ? 2 : 0) - 1 }}" class="tr">
 					GRAND TOTAL &mdash; {{ $bonusGrandEmp }} Employees
 				</td>
 				<td class="tr">{{ $fmt($bonusGrandTotal) }}</td>
@@ -183,16 +185,13 @@ body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; }
 	@endif
 
 	<div class="rpt-footer">
-		@if($withSignature ?? false)
-			<div class="sig-row">
-				<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Prepared By</div></div>
-				<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Checked By</div></div>
-				<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">HR Manager</div></div>
-				<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Accounts Manager</div></div>
-				<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Managing Director</div></div>
-			</div>
-		@else
-			<div class="rpt-footer-note">@unless(request('sign_note') === '0')This is a system generated report, no signature required. &mdash; @endunless{{ $company }} &mdash; Confidential</div>
-		@endif
+		<div class="sig-row">
+			<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Prepared By</div></div>
+			<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Checked By</div></div>
+			<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">HR Manager</div></div>
+			<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Accounts Manager</div></div>
+			<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Managing Director</div></div>
+		</div>
+		<div class="rpt-footer-note">This is a system-generated report. &mdash; {{ $company }} &mdash; Confidential</div>
 	</div>
 @endif

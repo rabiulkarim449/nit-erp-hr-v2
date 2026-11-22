@@ -12,11 +12,11 @@
 
 @section('contents')
 @include('hr::partials.report-loader')
-<div class="flex-grow-1">
+<div class="flex-grow-1 p-4">
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h4 class="mb-0">{{ $salaryReportPageTitle }}</h4>
-            <a href="{{ route('hr-center.reports.index') }}" class="btn btn-sm ui-act ui-act-back" title="Back"><i class="fa-solid fa-arrow-left"></i> Back</a>
+            <a href="{{ route('hr-center.reports.index') }}" class="btn btn-light btn-sm">Back</a>
         </div>
         <div class="card-body">
 @php
@@ -25,14 +25,12 @@
         'production' => route('hr-center.reports.production-salary-print'),
         'bonus' => route('hr-center.reports.bonus-salary-print'),
         'wages-salary-summary' => route('hr-center.reports.wages-salary-summary-print'),
-        'salary-summary-sfl' => route('hr-center.reports.salary-summary-sfl-print'),
     ];
     $salaryScreenRoutes = [
         'fixed' => route('hr-center.reports.fixed-salary'),
         'production' => route('hr-center.reports.production-salary'),
         'bonus' => route('hr-center.reports.bonus-salary'),
         'wages-salary-summary' => route('hr-center.reports.wages-salary-summary'),
-        'salary-summary-sfl' => route('hr-center.reports.salary-summary-sfl'),
     ];
 
     // Use central HR options service for all lookups
@@ -169,7 +167,6 @@
                             <option value="regular" @selected(in_array('regular', (array)$request->employee_status))>Regular</option>
                             <option value="lefty" @selected(in_array('lefty', (array)$request->employee_status))>Lefty</option>
                             <option value="resign" @selected(in_array('resign', (array)$request->employee_status))>Resign</option>
-                            <option value="termination" @selected(in_array('termination', (array)$request->employee_status))>Termination</option>
                         </select>
                     </div>
 
@@ -207,20 +204,6 @@
                     </div>
 
                     <div class="col-md-3 mb-3">
-                        <label class="mb-1">Salary Date <small class="text-muted">(leave blank for the active Salary Key's date)</small></label>
-                        <input type="date" name="salary_date" class="form-control form-control-sm" value="{{ $request->salary_date }}">
-                    </div>
-
-                    <div class="col-md-3 mb-3">
-                        <label class="mb-1 d-block">Signature</label>
-                        <div class="form-check form-switch mt-1">
-                            <input class="form-check-input" type="checkbox" name="with_signature" value="1"
-                                   id="withSignature" @checked($request->boolean('with_signature'))>
-                            <label class="form-check-label" for="withSignature">Show Signature Box</label>
-                        </div>
-                    </div>
-
-                    <div class="col-md-3 mb-3">
                         <label class="mb-1 d-block">Lock Salary</label>
                         <div class="form-check form-switch mt-1">
                             <input class="form-check-input" type="checkbox" name="lock_salary" value="1"
@@ -239,15 +222,13 @@
                         </select>
                     </div>
 
-                    <input type="hidden" name="_render" id="renderFlag" value="0">
-                    <input type="hidden" name="xlsx" id="xlsxFlag" value="0">
                     <div class="col-md-3 mb-3 d-flex align-items-end">
                         <div class="w-100 d-flex gap-2">
-                            <a href="{{ $salaryScreenRoutes[$salaryReportType] }}" class="btn btn-sm ui-act ui-act-reset" title="Reset"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+                            <a href="{{ $salaryScreenRoutes[$salaryReportType] }}" class="btn btn-light btn-sm w-50 mr-2"><i class="fa-solid fa-rotate-left"></i> Reset</a>
                             <button type="submit" id="printSubmitBtn" formaction="{{ $salaryReportRoutes[$salaryReportType] }}"
-                                    formtarget="_blank" class="btn btn-sm ui-act ui-act-print" title="Print"><i class="fa-solid fa-print"></i> Print</button>
-                            <button type="submit" id="excelSubmitBtn" formaction="{{ $salaryReportRoutes[$salaryReportType] }}"
-                                    formtarget="_blank" class="btn btn-sm ui-act ui-act-excel" title="Excel"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                                    formtarget="_blank" class="btn btn-primary btn-sm w-50">
+                                <i class="fa-solid fa-print"></i> Print
+                            </button>
                         </div>
                     </div>
 
@@ -262,32 +243,12 @@
 <script>
 (function () {
     var btn = document.getElementById('printSubmitBtn');
-    var renderFlag = document.getElementById('renderFlag');
-    var xlsxFlag = document.getElementById('xlsxFlag');
-    if (btn) {
-        btn.addEventListener('click', function () {
-            // Reset in case Excel was clicked earlier in this same page load —
-            // the hidden fields otherwise stay '1' and Print would export xlsx too.
-            if (renderFlag) renderFlag.value = '0';
-            if (xlsxFlag) xlsxFlag.value = '0';
-            if (typeof HrLoader === 'undefined') return;
-            HrLoader.showWithTimeout('Generating Report', 8000);
-            setTimeout(function () { HrLoader.hide(); }, 1500);
-        });
-    }
-
-    // Excel export skips the print page's async loading-shell entirely (that shell
-    // fetches the report as HTML and document.write()s it in — feeding it a binary
-    // .xlsx download instead would just corrupt the page) by requesting the fully
-    // rendered report directly via _render=1, plus xlsx=1 so the controller streams
-    // a file instead of a view.
-    var excelBtn = document.getElementById('excelSubmitBtn');
-    if (excelBtn && renderFlag && xlsxFlag) {
-        excelBtn.addEventListener('click', function () {
-            renderFlag.value = '1';
-            xlsxFlag.value = '1';
-        });
-    }
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+        if (typeof HrLoader === 'undefined') return;
+        HrLoader.showWithTimeout('Generating Report', 8000);
+        setTimeout(function () { HrLoader.hide(); }, 1500);
+    });
 })();
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -303,13 +264,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var reportTypeButtons = document.querySelectorAll('[data-report-type]');
     var printSubmitBtn = document.getElementById('printSubmitBtn');
-    var excelSubmitBtn = document.getElementById('excelSubmitBtn');
 
     reportTypeButtons.forEach(function (el) {
         el.addEventListener('click', function () {
             if (reportTypeInput) reportTypeInput.value = el.dataset.reportType;
             if (printSubmitBtn) printSubmitBtn.setAttribute('formaction', el.dataset.route);
-            if (excelSubmitBtn) excelSubmitBtn.setAttribute('formaction', el.dataset.route);
 
             reportTypeButtons.forEach(function (btn) {
                 btn.classList.toggle('btn-primary', btn === el);

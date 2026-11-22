@@ -61,7 +61,6 @@
     <div class="payslip-half">
         <div class="copy-type">অফিস কপি</div>
         <div class="header">
-            @if(report_logo_url())<img src="{{ report_logo_url() }}" alt="Logo" style="display:block;height:30px;max-width:160px;object-fit:contain;margin:0 auto 3px;">@endif
             <h2>{{ $employeeData['company_name'] ?? '' }}</h2>
             <p>{{ $employeeData['company_address'] ?? '' }}</p>
             <p>Month: {{ $monthLabel ?? '' }}</p>
@@ -69,12 +68,12 @@
 
         <div class="section-info">
             <div>
-                @unless(hr_hide_section_line())<strong>সেকশন: {{ $employeeData['section'] ?? '-' }}</strong><br>@endunless
+                <strong>সেকশন: {{ $employeeData['section'] ?? '-' }}</strong><br>
                 <strong>কার্ড নং: {{ $employee->employee_id }}</strong><br>
                 <strong>নাম: {{ $employeeData['employee_name'] ?? $employee->name }}</strong>
             </div>
             <div style="text-align: right;">
-                @unless(hr_hide_section_line())<strong>ব্লক নং - {{ $employeeData['line'] ?? '-' }}</strong><br>@endunless
+                <strong>ব্লক নং - {{ $employeeData['line'] ?? '-' }}</strong><br>
                 পদবী: {{ $employeeData['designation'] ?? '-' }}
             </div>
         </div>
@@ -178,7 +177,6 @@
     <div class="payslip-half">
         <div class="copy-type">শ্রমিক কপি</div>
         <div class="header">
-            @if(report_logo_url())<img src="{{ report_logo_url() }}" alt="Logo" style="display:block;height:30px;max-width:160px;object-fit:contain;margin:0 auto 3px;">@endif
             <h2>{{ $employeeData['company_name'] ?? '' }}</h2>
             <p>{{ $employeeData['company_address'] ?? '' }}</p>
             <p>Month: {{ $monthLabel ?? '' }}</p>
@@ -186,12 +184,12 @@
 
         <div class="section-info">
             <div>
-                @unless(hr_hide_section_line())<strong>সেকশন: {{ $employeeData['section'] ?? '-' }}</strong><br>@endunless
+                <strong>সেকশন: {{ $employeeData['section'] ?? '-' }}</strong><br>
                 <strong>কার্ড নং: {{ $employee->employee_id }}</strong><br>
                 <strong>নাম: {{ $employeeData['employee_name'] ?? $employee->name }}</strong>
             </div>
             <div style="text-align: right;">
-                @unless(hr_hide_section_line())<strong>ব্লক নং - {{ $employeeData['line'] ?? '-' }}</strong><br>@endunless
+                <strong>ব্লক নং - {{ $employeeData['line'] ?? '-' }}</strong><br>
 
                 পদবী: {{ $employeeData['designation'] ?? '-' }}
             </div>

@@ -45,7 +45,6 @@
 
     <!-- Header -->
     <div style="text-align:center; margin-bottom:30px;">
-        @if(report_logo_url())<img src="{{ report_logo_url() }}" alt="Logo" style="display:block;height:50px;max-width:160px;object-fit:contain;margin:0 auto 4px;">@endif
         <h2 style="margin:0; text-transform: uppercase;">{{ $companyName }}</h2>
         <div style="font-size: 14px;">{{ $companyAddress }}</div>
         <div style="margin-top: 10px; font-weight: bold; text-decoration: underline;">
@@ -65,8 +64,8 @@
     <div style="margin-bottom: 20px;">
         {{ $t('নাম', 'Name') }}: <strong>{{ $employeeName }}</strong><br>
         {{ $t('আইডি নম্বর', 'ID No') }}: {{ $employeeId }}<br>
-        {{ $t('পদবী', 'Designation') }}: {{ $designation }}@unless(hr_hide_section_line())<br>
-        {{ $t('সেকশন/বিভাগ', 'Section/Dept') }}: {{ $section }}@endunless
+        {{ $t('পদবী', 'Designation') }}: {{ $designation }}<br>
+        {{ $t('সেকশন/বিভাগ', 'Section/Dept') }}: {{ $section }}
     </div>
 
     <div style="margin-bottom: 20px; text-align: justify;">

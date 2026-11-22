@@ -46,12 +46,14 @@ body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; }
 @php
 	$company = hr_factory('name') ?? 'Company Name';
 	$address = hr_factory('address') ?? '';
+	$salaryKey = \ME\Hr\Models\HrSalaryKey::where('status', 'active')->latest('id')->first();
+	$salaryDate = $salaryKey?->payment_date ? \Carbon\Carbon::parse($salaryKey->payment_date)->format('d M Y') : now()->format('d M Y');
 	$fmt = fn($v) => number_format((float) $v, 2);
 @endphp
 
 <div class="report-head">
-	@if(!blank(report_logo_url()))
-		<img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+	@if(!blank(optional(general())->logo()))
+		<img src="{{ asset(optional(general())->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
 	@endif
 	<h3>{{ $company }}</h3>
 	<p>{{ $address }}</p>
@@ -94,7 +96,7 @@ body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; }
 		<tr class="hdr1">
 			<th rowspan="2">SL</th>
 			<th rowspan="2">Department</th>
-			@unless(hr_hide_section_line())<th rowspan="2">Section</th>@endunless
+			<th rowspan="2">Section</th>
 			<th rowspan="2">Emp.</th>
 			<th colspan="5">Salary Components (BDT)</th>
 			<th rowspan="2">Gross<br>Salary</th>
@@ -131,7 +133,7 @@ body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; }
 			@endphp
 			@if(($groupBy ?? 'department') !== 'none')
 			<tr class="dept-group-header">
-				<td colspan="{{ hr_hide_section_line() ? 17 : 18 }}" class="tl">&nbsp;&nbsp;&#9658; {{ $rollupLabel($deptId) }}</td>
+				<td colspan="18" class="tl">&nbsp;&nbsp;&#9658; {{ $rollupLabel($deptId) }}</td>
 			</tr>
 			@endif
 			@foreach($deptRows as $row)
@@ -143,7 +145,7 @@ body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; }
 				<tr>
 					<td class="tc">{{ $sl++ }}</td>
 					<td class="tl">{{ $departmentMap->get($row['dept_id'], 'N/A') }}</td>
-					@unless(hr_hide_section_line())<td class="tl">{{ $sectionMap->get($row['sec_id'], 'N/A') }}</td>@endunless
+					<td class="tl">{{ $sectionMap->get($row['sec_id'], 'N/A') }}</td>
 					<td class="tc">{{ $row['emp'] }}</td>
 					<td class="tr">{{ $fmt($row['basic']) }}</td>
 					<td class="tr">{{ $fmt($row['house_rent']) }}</td>
@@ -162,7 +164,7 @@ body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; }
 				</tr>
 			@endforeach
 			<tr class="dept-subtotal">
-				<td colspan="{{ hr_hide_section_line() ? 2 : 3 }}" class="tr">Sub-Total ({{ ($groupBy ?? 'department') !== 'none' ? $rollupLabel($deptId) : 'All' }}):</td>
+				<td colspan="3" class="tr">Sub-Total ({{ ($groupBy ?? 'department') !== 'none' ? $rollupLabel($deptId) : 'All' }}):</td>
 				<td class="tc">{{ $deptTotals['emp'] }}</td>
 				<td class="tr">{{ $fmt($deptTotals['basic']) }}</td>
 				<td class="tr">{{ $fmt($deptTotals['house_rent']) }}</td>
@@ -180,12 +182,12 @@ body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; }
 				<td class="tc">{{ $deptTotals['gl'] }}</td>
 			</tr>
 		@empty
-			<tr><td colspan="{{ hr_hide_section_line() ? 17 : 18 }}" class="tc" style="padding:12px;color:#888;">No salary data found for the selected period.</td></tr>
+			<tr><td colspan="18" class="tc" style="padding:12px;color:#888;">No salary data found for the selected period.</td></tr>
 		@endforelse
 	</tbody>
 	<tfoot>
 		<tr class="grand-total">
-			<td colspan="{{ hr_hide_section_line() ? 2 : 3 }}" class="tr">GRAND TOTAL</td>
+			<td colspan="3" class="tr">GRAND TOTAL</td>
 			<td class="tc">{{ $grandTotals['emp'] }}</td>
 			<td class="tr">{{ $fmt($grandTotals['basic']) }}</td>
 			<td class="tr">{{ $fmt($grandTotals['house_rent']) }}</td>
@@ -206,15 +208,12 @@ body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; }
 </table>
 
 <div class="rpt-footer">
-	@if($withSignature ?? false)
-		<div class="sig-row">
-			<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Prepared By</div></div>
-			<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Checked By</div></div>
-			<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">HR Manager</div></div>
-			<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Accounts Manager</div></div>
-			<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Managing Director</div></div>
-		</div>
-	@else
-		<div class="rpt-footer-note">@unless(request('sign_note') === '0')This is a system generated report, no signature required. &mdash; @endunless{{ $company }} &mdash; Confidential</div>
-	@endif
+	<div class="sig-row">
+		<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Prepared By</div></div>
+		<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Checked By</div></div>
+		<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">HR Manager</div></div>
+		<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Accounts Manager</div></div>
+		<div class="sig-box"><div class="sig-line"></div><div class="sig-lbl">Managing Director</div></div>
+	</div>
+	<div class="rpt-footer-note">This is a system-generated report. &mdash; {{ $company }} &mdash; Confidential</div>
 </div>

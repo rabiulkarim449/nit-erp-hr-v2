@@ -83,7 +83,6 @@
 @else
     <div class="letter-box" style="border:none; padding:0; margin-top:0;">
         <div class="company-head" style="margin-bottom:10px;">
-            @if(report_logo_url())<img src="{{ report_logo_url() }}" alt="Logo" style="display:block;height:50px;max-width:160px;object-fit:contain;margin:0 auto 4px;">@endif
             <h3 style="margin:0; font-size:22px;">{{ $companyName ?? '' }}</h3>
             <div style="font-size:13px;">{{ $companyAddress ?? '' }}</div>
             <div style="margin-top:4px; font-weight:700; font-size:16px;">{{ $t('নিয়োগ পত্র', 'Appointment Letter') }}</div>
@@ -99,7 +98,7 @@
                 <td class="k">মাতার নাম</td><td class="s">:</td><td class="v">{{ $motherName  }}</td>
             </tr>
             <tr>
-                @if(hr_hide_section_line())<td class="k"></td><td class="s"></td><td class="v"></td>@else<td class="k">সেকশন</td><td class="s">:</td><td class="v">{{ $section ?: 'N/A' }}</td>@endif
+                <td class="k">সেকশন</td><td class="s">:</td><td class="v">{{ $section ?: 'N/A' }}</td>
                 <td class="k">পদবীঃ</td><td class="s">:</td><td class="v">{{ $designation ?: 'N/A' }}</td>
             </tr>
             <tr>

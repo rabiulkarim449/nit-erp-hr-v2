@@ -107,8 +107,8 @@
 <div class="id-card-sheet">
     <div class="id-card-side id-card-front">
         <div class="id-card-logo-wrap">
-            @if(general())
-                <img src="{{ general()->logoUrl() }}" alt="{{ $t('কোম্পানির লোগো', 'Company Logo') }}" class="id-card-logo">
+            @if(!blank(general()->logo()))
+                <img src="{{ asset(general()->logo()) }}" alt="{{ $t('কোম্পানির লোগো', 'Company Logo') }}" class="id-card-logo">
             @endif
         </div>
         <h4 class="id-card-company">{{ $companyName }}</h4>
@@ -117,7 +117,7 @@
         <div class="id-card-strip">{{ $t('পরিচয়পত্র', 'ID CARD') }}</div>
 
         <div class="id-card-photo-wrap">
-            <img src="{{ $employee->image() }}" alt="{{ $t('কর্মচারীর ছবি', 'Employee Photo') }}" class="id-card-photo">
+            <img src="{{ asset($employee->image()) }}" alt="{{ $t('কর্মচারীর ছবি', 'Employee Photo') }}" class="id-card-photo">
         </div>
 
         <table class="id-card-info">
@@ -125,7 +125,7 @@
             <tr><td>{{ $t('পদবি', 'Designation') }}</td><td>: {{ $designation }}</td></tr>
             <tr><td>{{ $t('আইডি নং', 'ID No.') }}</td><td>: {{ $idNumber }}</td></tr>
             <tr><td>{{ $t('বিভাগ', 'Dept.') }}</td><td>: {{ $department }}</td></tr>
-            @unless(hr_hide_section_line())<tr><td>{{ $t('সেকশন', 'Section') }}</td><td>: {{ $section }}</td></tr>@endunless
+            <tr><td>{{ $t('সেকশন', 'Section') }}</td><td>: {{ $section }}</td></tr>
             <tr><td>{{ $t('যোগদান', 'Join Date') }}</td><td>: {{ $joinDate }}</td></tr>
             <tr><td>{{ $t('শ্রেণি', 'Classification') }}</td><td>: {{ $classification }}</td></tr>
             <tr><td>{{ $t('ইস্যু তারিখ', 'Issue Date') }}</td><td>: {{ $joinDate }}</td></tr>
@@ -146,8 +146,8 @@
 
     <div class="id-card-side id-card-back">
         <div class="id-card-logo-wrap">
-            @if(general())
-                <img src="{{ general()->logoUrl() }}" alt="{{ $t('কোম্পানির লোগো', 'Company Logo') }}" class="id-card-logo">
+            @if(!blank(general()->logo()))
+                <img src="{{ asset(general()->logo()) }}" alt="{{ $t('কোম্পানির লোগো', 'Company Logo') }}" class="id-card-logo">
             @endif
         </div>
 

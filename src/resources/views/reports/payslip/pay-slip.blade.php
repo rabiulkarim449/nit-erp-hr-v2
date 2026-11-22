@@ -5,11 +5,11 @@
 
 @section('contents')
 @include('hr::partials.report-loader')
-<div class="flex-grow-1">
+<div class="flex-grow-1 p-4">
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h4 class="mb-0">Pay Slip</h4>
-            <a href="{{ route('hr-center.reports.index') }}" class="btn btn-sm ui-act ui-act-back" title="Back"><i class="fa-solid fa-arrow-left"></i> Back</a>
+            <a href="{{ route('hr-center.reports.index') }}" class="btn btn-light btn-sm">Back</a>
         </div>
         <div class="card-body">
             <form method="GET" action="{{ route('hr-center.reports.show', $reportKey) }}" class="mb-4">
@@ -126,8 +126,8 @@
 
                     <div class="col-md-3 mb-2 d-flex align-items-end">
                         <div class="w-100 d-flex gap-2">
-                            <a href="{{ route('hr-center.reports.show', $reportKey) }}" class="btn btn-sm ui-act ui-act-reset" title="Reset"><i class="fa-solid fa-rotate-left"></i> Reset</a>
-                            <button type="button" class="btn btn-sm ui-act ui-act-print" id="printBtn" title="Print"><i class="fa-solid fa-print"></i> Print</button>
+                            <a href="{{ route('hr-center.reports.show', $reportKey) }}" class="btn btn-light btn-sm w-50 mr-2"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+                            <button type="button" class="btn btn-primary btn-sm w-50" id="printBtn"><i class="fa-solid fa-print"></i> Print</button>
                         </div>
                     </div>
                 </div>

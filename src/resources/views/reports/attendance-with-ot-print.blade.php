@@ -121,8 +121,8 @@
 
 <div class=" text-center">
 <div class="head">
-    @if(!blank(report_logo_url()))
-        <img src="{{ report_logo_url() }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
+    @if(!blank(general()->logo()))
+        <img src="{{ asset(general()->logo()) }}" alt="Logo" style="max-height:40px;margin-bottom:4px;">
     @endif
     <h3>{{ hr_factory('name') ?? 'Company Name' }}</h3>
     <div>{{ hr_factory('address') ?? '' }}</div>
@@ -148,7 +148,6 @@
                     <th style="width: 16%;">CardNo</th>
                     <th style="width: 24%;">Name</th>
                     <th style="width: 22%;">DesignationName</th>
-                    <th class="tc" style="width: 10%;">Join Date</th>
                     <th class="tc" style="width: 12%;">In Time</th>
                     <th class="tc" style="width: 6%;">Late</th>
                     <th class="tc" style="width: 12%;">Out Time</th>
@@ -178,7 +177,6 @@
                         <td>{{ $row['card_no'] ?: '-' }}</td>
                         <td>{{ $row['name'] ?: '-' }}</td>
                         <td>{{ $row['designation'] ?: '-' }}</td>
-                        <td class="tc">{{ optional(data_get($row, 'employee')?->joining_date)->format('d/m/Y') ?? '-' }}</td>
                         <td class="tc">{{ $inTime }}</td>
                         <td class="tc">{{ $row['late'] }}</td>
                         <td class="tc">{{ $outTime }}</td>
@@ -189,7 +187,7 @@
                 <tr class="total-row">
                     <td colspan="2" class="tr">Section Total :</td>
                     <td class="tc">{{ $sectionRows->count() }}</td>
-                    <td colspan="6"></td>
+                    <td colspan="5"></td>
                 </tr>
             </tbody>
         </table>

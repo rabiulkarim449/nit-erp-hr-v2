@@ -108,19 +108,6 @@ class HrEmployeeController extends Controller
             $this->applyStringFilter($query, 'weekend', (string) $request->weekend, 'weekend');
         }
 
-        if ($request->filled('is_active')) {
-            $query->where('status', $this->normalizeUserStatus((string) $request->is_active));
-        }
-
-        // Regular / Lefty / Resign / Transfer tab counts, under every filter except the status itself.
-        $statusCounts = (clone $query)->toBase()->cloneWithout(['columns', 'orders'])
-            ->selectRaw("CASE WHEN employment_status IN ('lefty', 'left') THEN 'lefty'
-                WHEN employment_status IN ('resign', 'resigned') THEN 'resign'
-                WHEN employment_status = 'termination' THEN 'termination'
-                WHEN employment_status = 'transfer' THEN 'transfer' ELSE 'regular' END AS employment_group, COUNT(*) AS total")
-            ->groupBy('employment_group')
-            ->pluck('total', 'employment_group');
-
         if ($request->filled('status')) {
             $employmentStatus = (string) $request->status;
             $query->where(function ($builder) use ($employmentStatus) {
@@ -142,6 +129,10 @@ class HrEmployeeController extends Controller
             });
         }
 
+        if ($request->filled('is_active')) {
+            $query->where('status', $this->normalizeUserStatus((string) $request->is_active));
+        }
+
         $employees = $query->with('ageVerification')->naturalOrderById()->paginate(20)->appends($request->query());
 
         $options = $this->options();
@@ -153,7 +144,6 @@ class HrEmployeeController extends Controller
 
         return view('hr::employees.index', [
             'employees' => $employees,
-            'statusCounts' => $statusCounts,
             'request' => $request,
             'options' => $options,
             'basicInfoOptions' => $basicInfoOptions,
@@ -197,21 +187,9 @@ class HrEmployeeController extends Controller
         $employee->created_by = Auth::id();
         $employee->setTypes('employee');
         $employee->save();
-        if (general()->company_s_code == 'SFL') {
-            HrEmployeeNominee::create([
-                'employee_id'      => $employee->id,
-                'name'             => '',
-                'net_payment'      => 100,
-                'provident_fund'   => 0,
-                'insurance'        => 100,
-                'accident_fine'    => 100,
-                'profit'           => 0,
-                'others'           => 0,
-            ]);
-        }
         $this->syncDesignationSalaryToEmployee($employee, $payload, true);
 
-        return redirect()->back()->with('success', 'Employee created successfully.');
+        return redirect()->route('hr-center.employees.index')->with('success', 'Employee created successfully.');
     }
 
     public function updateProfile(Request $request, HrEmployee $employee): RedirectResponse
@@ -250,10 +228,10 @@ class HrEmployeeController extends Controller
         $employee->save();
 
         if ($request->hasFile('profile_image')) {
-            uploadFile($request->file('profile_image'), $employee->id, 8, 1, Auth::id());
+            uploadFile($request->file('profile_image'), $employee->id, 6, 1, Auth::id());
         }
 
-        return redirect()->back()->with('success', 'Employee profile updated.');
+        return redirect()->route('hr-center.employees.index')->with('success', 'Employee profile updated.');
     }
 
     public function updateSalary(Request $request, HrEmployee $employee): RedirectResponse
@@ -278,34 +256,7 @@ class HrEmployeeController extends Controller
         $employee->setTypes('employee');
         $employee->save();
 
-        return redirect()->back()->with('success', 'Salary info updated.');
-    }
-
-    /**
-     * Backfill each matching employee's salary_info designation-linked fields (attendance
-     * bonus, allowances, etc.) from their Designation record, wherever the employee-level
-     * field is currently empty/zero. Never overwrites an employee-specific value already set.
-     * Optional `designation_id` query/body param limits the run to one designation.
-     */
-    public function syncSalaryFromDesignation(Request $request): RedirectResponse
-    {
-        $designationId = $request->filled('designation_id') ? (int) $request->input('designation_id') : null;
-
-        $query = HrEmployee::query()->whereNotNull('designation_id');
-        if ($designationId) {
-            $query->where('designation_id', $designationId);
-        }
-
-        $synced = 0;
-        $query->with('salaryInfo')->chunkById(200, function ($employees) use (&$synced) {
-            foreach ($employees as $employee) {
-                $this->syncDesignationSalaryToEmployee($employee, ['designation_id' => $employee->designation_id], false);
-                $synced++;
-            }
-        });
-
-        return redirect()->back()
-            ->with('success', "Synced designation salary fields for {$synced} employee(s).");
+        return redirect()->route('hr-center.employees.index')->with('success', 'Salary info updated.');
     }
 
     public function updateAddress(Request $request, HrEmployee $employee): RedirectResponse
@@ -330,7 +281,7 @@ class HrEmployeeController extends Controller
         $this->upsertAddressInfo($employee, $payload);
         $employee->save();
 
-        return redirect()->back()->with('success', 'Address info updated.');
+        return redirect()->route('hr-center.employees.index')->with('success', 'Address info updated.');
     }
 
     public function updateBasicInfo(Request $request, HrEmployee $employee): RedirectResponse
@@ -476,7 +427,7 @@ class HrEmployeeController extends Controller
         $employee->setTypes('employee');
         $employee->save();
 
-        return redirect()->back()->with('success', 'Basic info updated.');
+        return redirect()->route('hr-center.employees.index')->with('success', 'Basic info updated.');
     }
 
     public function updateNominee(Request $request, HrEmployee $employee): RedirectResponse
@@ -517,17 +468,21 @@ class HrEmployeeController extends Controller
         }
 
         $imagePath = null;
-        $nomineeImageFile = null;
         if ($request->hasFile('nominee_image')) {
-            $nomineeImageFile = $request->file('nominee_image');
-            $storedPath = $nomineeImageFile->store('hr/nominee', 'public');
-            $imagePath = 'storage/'.$storedPath;
+            $file = $request->file('nominee_image');
+            $folder = public_path('medies/nominees');
+            if (!is_dir($folder)) {
+                @mkdir($folder, 0755, true);
+            }
+            $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $file->move($folder, $filename);
+            $imagePath = 'medies/nominees/' . $filename;
         }
-        $this->upsertNomineeInfo($employee, $payload, $imagePath, $nomineeImageFile);
+        $this->upsertNomineeInfo($employee, $payload, $imagePath);
         $employee->setTypes('employee');
         $employee->save();
 
-        return redirect()->back()->with('success', 'Nominee info updated.');
+        return redirect()->route('hr-center.employees.index')->with('success', 'Nominee info updated.');
     }
 
     public function updateAgeVerification(Request $request, HrEmployee $employee): RedirectResponse
@@ -547,7 +502,7 @@ class HrEmployeeController extends Controller
         $employee->setTypes('employee');
         $employee->save();
 
-        return redirect()->back()->with('success', 'Age verification info updated.');
+        return redirect()->route('hr-center.employees.index')->with('success', 'Age verification info updated.');
     }
 
     public function updateResign(Request $request, HrEmployee $employee): RedirectResponse
@@ -555,7 +510,7 @@ class HrEmployeeController extends Controller
         $this->ensureEmployee($employee);
 
         $payload = $request->validate([
-            'employment_status' => 'nullable|in:regular,resign,lefty,termination,transfer',
+            'employment_status' => 'nullable|in:regular,resign,lefty,transfer',
             'resign_remarks' => 'nullable|string|max:500',
             'resign_date' => 'nullable|date',
             'final_settlement_type' => 'nullable|string|max:191',
@@ -568,14 +523,7 @@ class HrEmployeeController extends Controller
         $employee->setTypes('employee');
         $employee->save();
 
-        return redirect()->back()->with('success', ucfirst($employee->employment_status ?: 'regular') . ' info updated.');
-    }
-
-    public function showResignLetter(HrEmployee $employee)
-    {
-        $this->ensureEmployee($employee);
-
-        return view('hr::employees.print.resign-letter', ['employee' => $employee]);
+        return redirect()->route('hr-center.employees.index')->with('success', 'Lefty/Resign info updated.');
     }
 
     public function updateFinalSettlement(Request $request, HrEmployee $employee)
@@ -615,7 +563,7 @@ class HrEmployeeController extends Controller
             return redirect()->route('hr-center.employees.final-settlement.print.show', $employee);
         }
 
-        return redirect()->back()->with('success', 'Final settlement info updated.');
+        return redirect()->route('hr-center.employees.index')->with('success', 'Final settlement info updated.');
     }
 
     public function showFinalSettlementLetter(HrEmployee $employee)
@@ -635,8 +583,7 @@ class HrEmployeeController extends Controller
         // the view doesn't need to change.
         $fs = $employee->finalSettlement;
         $settlement = [
-            // ?letter=1|2|3 (the link in the absence-letters mail) prints that letter; otherwise the one picked in the form.
-            'final_settlement_option' => [1 => '1st Letter', 2 => '2nd Letter', 3 => '3rd Letter'][request()->integer('letter')] ?? $fs?->selected_letter_print,
+            'final_settlement_option' => $fs?->selected_letter_print,
             'absent_date' => $fs?->absent_date,
             'letter_1_date' => $fs?->first_letter_date,
             'letter_2_date' => $fs?->second_letter_date,
@@ -710,99 +657,6 @@ class HrEmployeeController extends Controller
             'designation_bn' => $designationBn,
             'designation_en' => $designationEn,
         ]);
-    }
-
-    /** The factory's own "চূড়ান্ত নিষ্পত্তিকরণ ফরম", filled from salary, attendance and leave (see SettlementForm). */
-    public function showSettlementForm(HrEmployee $employee)
-    {
-        $this->ensureEmployee($employee);
-
-        return view('hr::employees.print.settlement-form', [
-            'employee' => $employee,
-            'form' => \ME\Hr\Services\SettlementForm::build($employee),
-        ]);
-    }
-
-    /**
-     * Salary History tab, Monthly Salary table - loaded by AJAX when the tab is opened, because
-     * every month since joining is computed (a long-serving employee has many months).
-     */
-    public function monthlySalaries(HrEmployee $employee)
-    {
-        $this->ensureEmployee($employee);
-
-        return view('hr::employees.partials.monthly-salaries', [
-            'monthlySalaries' => $this->monthlySalaryHistory($employee),
-        ]);
-    }
-
-    /**
-     * Month-by-month salary from the first month with attendance through the current month,
-     * newest first. Same figures as the salary sheet - a locked month comes from its salary
-     * snapshot, any other month is computed live.
-     */
-    private function monthlySalaryHistory(HrEmployee $employee): \Illuminate\Support\Collection
-    {
-        // Starts at the first month with attendance data (never before the joining month):
-        // months before attendance was recorded would only show everyone absent.
-        $firstAttendance = \Illuminate\Support\Facades\DB::table('hr_attendances')
-            ->where('employee_id', $employee->id)
-            ->where(fn ($q) => $q->whereNotNull('in_time')->orWhereNotNull('out_time'))
-            ->min('date');
-        if (! $firstAttendance) {
-            return collect();
-        }
-
-        $start = \Carbon\Carbon::parse($firstAttendance)->startOfMonth();
-        if (! blank($employee->join_date)) {
-            $start = $start->max(\Carbon\Carbon::parse($employee->join_date)->startOfMonth());
-        }
-        if ($start->gt(now())) {
-            return collect();
-        }
-
-        try {
-            // Same leave types and same per-employee row as the Salary Sheet report, so the
-            // absent deduction and pay figures here match the sheet exactly.
-            $sfl = hr_hide_section_line();
-            $leaveInfos = \ME\Hr\Models\HrLeaveInfo::where('status', 'active')
-                ->when(! $sfl, fn ($q) => $q->whereNotIn('code', ['FL', 'GL']))
-                ->orderBy('id')->get(['id', 'name', 'code']);
-
-            $rows = collect();
-            for ($month = now()->startOfMonth(); $month->gte($start); $month->subMonth()) {
-                $sheet = \ME\Hr\Services\SalaryReportService::buildSalarySheetData(
-                    collect([$employee]), $month->toDateString(), $month->copy()->endOfMonth()->toDateString(), request(), $leaveInfos, 'none'
-                );
-                $r = $sheet['sheetRows'][0]['rows'][0] ?? null;
-                if (! $r) {
-                    continue;
-                }
-
-                $rows->push([
-                    'month' => $month->format('M Y'),
-                    'locked' => \ME\Hr\Models\HrLock::isLocked('salary', $month->year, $month->month, $employee->department_id),
-                    'running' => $month->isSameMonth(now()),
-                    'gross' => (float) $r['gross'],
-                    'pay_days' => $sfl ? $r['sfl_pay_day'] : $r['earn_days'],
-                    'present' => $r['pr'],
-                    'absent' => $sfl ? $r['sfl_ab'] : $r['ab'],
-                    'leave' => collect($r)->filter(fn ($v, $k) => str_starts_with((string) $k, 'leave_'))->sum(),
-                    'deduct_absent' => (float) ($sfl ? $r['sfl_deduct_absent'] : $r['deduct_absent']),
-                    'att_bonus' => (float) $r['att_bonus'],
-                    'ot' => (float) $r['ot_total'],
-                    'advance' => (float) $r['loan'],
-                    'stamp' => (float) $r['stamp'],
-                    'net' => (float) ($sfl ? $r['sfl_payable'] : $r['net']),
-                ]);
-            }
-
-            return $rows;
-        } catch (\Throwable $e) {
-            report($e);
-
-            return collect();
-        }
     }
 
     public function incrementsPage(HrEmployee $employee)
@@ -950,7 +804,7 @@ class HrEmployeeController extends Controller
     public function incrementsLock(HrEmployee $employee, HrEmployeeSalaryIncrement $increment): RedirectResponse
     {
         $this->ensureEmployee($employee);
-        abort_unless((int) $increment->employee_id === (int) $employee->id, 404);
+        abort_unless($increment->employee_id === $employee->id, 404);
 
         $increment->update([
             'is_locked' => true,
@@ -965,7 +819,7 @@ class HrEmployeeController extends Controller
     public function incrementsUnlock(HrEmployee $employee, HrEmployeeSalaryIncrement $increment): RedirectResponse
     {
         $this->ensureEmployee($employee);
-        abort_unless((int) $increment->employee_id === (int) $employee->id, 404);
+        abort_unless($increment->employee_id === $employee->id, 404);
 
         $increment->update([
             'is_locked' => false,
@@ -1017,12 +871,7 @@ class HrEmployeeController extends Controller
             'designation' => optional(collect($options['designations'] ?? [])->firstWhere('id', $employee->designation_id))->name,
         ];
 
-        $advanceApplications = \ME\Hr\Models\HrAdvanceApplication::where('employee_id', $employee->id)
-            ->latest('application_date')->latest('id')->get();
-        $advanceApprovals = \ME\Hr\Services\HrApprovals::latestFor(\ME\Hr\Services\HrApprovals::ADVANCE,
-            \ME\Hr\Models\HrAdvanceApplication::class, $advanceApplications->pluck('id')->all());
-
-        return view('hr::employees.pages.earnings-deductions', compact('employee', 'rows', 'employeeMeta', 'advanceApplications', 'advanceApprovals'));
+        return view('hr::employees.pages.earnings-deductions', compact('employee', 'rows', 'employeeMeta'));
     }
 
     public function earningsDeductionsStore(Request $request, HrEmployee $employee): RedirectResponse
@@ -1143,17 +992,9 @@ class HrEmployeeController extends Controller
             ->groupBy(fn ($row) => (int) $row['leave_type_id'])
             ->map(fn ($group) => (int) round($group->sum(fn ($row) => (float) data_get($row, 'total_days', 0))));
 
-        // Earned Leave isn't a fixed yearly quota like the others — it accrues from
-        // actual worked days (see calculateYearlyEarnLeave()), so it needs the same
-        // dynamic calculation here as leavesPrint() uses, or this table and the print
-        // view would show two different totals for the same employee.
-        $earnLeaveDays = $this->calculateYearlyEarnLeave($employee);
-        $earnCodes = ['EL', 'AL', 'EARN'];
-
-        $leaveSummary = $leaveTypes->map(function ($leaveType) use ($takenByTypeId, $earnLeaveDays, $earnCodes) {
+        $leaveSummary = $leaveTypes->map(function ($leaveType) use ($takenByTypeId) {
             $typeId = (int) $leaveType->id;
-            $code = strtoupper(trim($leaveType->code ?? ''));
-            $totalDays = in_array($code, $earnCodes, true) ? $earnLeaveDays : (int) ($leaveType->days ?? 0);
+            $totalDays = (int) ($leaveType->days ?? 0);
             $takenDays = (int) ($takenByTypeId->get($typeId, 0));
 
             return [
@@ -1224,7 +1065,7 @@ class HrEmployeeController extends Controller
 
         $factory = HrFactory::query()->where('status', 'active')->orderBy('id')->first();
 
-        return view('hr::employees.pages.leave-print', compact('employee', 'leave', 'leaveType', 'leaveTypes', 'employeeMeta', 'leaveSummary', 'prevLeave', 'factory'));
+        return view('hr::employees.pages.leave-print', compact('employee', 'leave', 'leaveType', 'employeeMeta', 'leaveSummary', 'prevLeave', 'factory'));
     }
 
     public function leavesStore(Request $request, HrEmployee $employee): RedirectResponse
@@ -1243,7 +1084,7 @@ class HrEmployeeController extends Controller
 
         $total_days = $this->calculateTotalDays($payload['start_date'], $payload['end_date']);
 
-        $leave = HrEmployeeLeave::create([
+        HrEmployeeLeave::create([
             'employee_id' => $employee->id,
             'leave_type_id' => $payload['leave_type_id'],
             'application_date' => $payload['application_date'],
@@ -1255,8 +1096,6 @@ class HrEmployeeController extends Controller
             'remarks' => $payload['remarks'] ?? null,
             'status' => $payload['status'] ?? 'pending',
         ]);
-        \ME\Hr\Services\HrApprovals::requestLeave($leave);
-
         return redirect()->route('hr-center.employees.leaves.page', $employee->id)->with('success', 'Leave added.');
     }
 
@@ -1288,11 +1127,8 @@ class HrEmployeeController extends Controller
         $row->total_days = $this->calculateTotalDays($payload['start_date'], $payload['end_date']);
         $row->reason = $payload['reason'] ?? null;
         $row->remarks = $payload['remarks'] ?? null;
-        $row->status = $payload['status'] ?? ($row->status ?: 'pending');
+        $row->status = $payload['status'] ?? 'pending';
         $row->save();
-        $row->status === 'pending'
-            ? \ME\Hr\Services\HrApprovals::requestLeave($row)
-            : \ME\Hr\Services\HrApprovals::closeLeave($row);
         return redirect()->route('hr-center.employees.leaves.page', $employee->id)->with('success', 'Leave updated.');
     }
 
@@ -1309,33 +1145,8 @@ class HrEmployeeController extends Controller
         if (!$row) {
             return redirect()->route('hr-center.employees.leaves.page', $employee->id)->with('error', 'Leave row not found.');
         }
-        \ME\Hr\Services\HrApprovals::cancel(\ME\Hr\Services\HrApprovals::LEAVE, $row);
         $row->delete();
         return redirect()->route('hr-center.employees.leaves.page', $employee->id)->with('success', 'Leave deleted.');
-    }
-
-    public function leavesApprove(HrEmployee $employee, HrEmployeeLeave $leave): RedirectResponse
-    {
-        $this->ensureEmployee($employee);
-        abort_unless($leave->employee_id == $employee->id, 404);
-
-        $leave->status = 'approved';
-        $leave->save();
-        \ME\Hr\Services\HrApprovals::closeLeave($leave);
-
-        return redirect()->route('hr-center.employees.leaves.page', $employee->id)->with('success', 'Leave approved.');
-    }
-
-    public function leavesReject(HrEmployee $employee, HrEmployeeLeave $leave): RedirectResponse
-    {
-        $this->ensureEmployee($employee);
-        abort_unless($leave->employee_id == $employee->id, 404);
-
-        $leave->status = 'rejected';
-        $leave->save();
-        \ME\Hr\Services\HrApprovals::closeLeave($leave);
-
-        return redirect()->route('hr-center.employees.leaves.page', $employee->id)->with('success', 'Leave rejected.');
     }
 
     public function printSection(HrEmployee $employee, string $section)
@@ -1378,27 +1189,9 @@ class HrEmployeeController extends Controller
                 ->toArray()
         );
 
-        // Approved leave days count as "days of work performed" too (Bangladesh Labour
-        // Act 2006 s.117 continuous-service rule) — only a genuine unexcused absence
-        // should NOT count toward the 18-day accrual.
-        $paidLeaveDates = [];
-        HrEmployeeLeave::query()
-            ->where('employee_id', $employee->id)
-            ->where('status', 'approved')
-            ->where('leave_from', '<=', $scanEnd)
-            ->where('leave_to', '>=', $yearStart)
-            ->get(['leave_from', 'leave_to'])
-            ->each(function ($leave) use (&$paidLeaveDates, $yearStart, $scanEnd) {
-                $from = \Carbon\Carbon::parse(max($leave->leave_from, $yearStart));
-                $to   = \Carbon\Carbon::parse(min($leave->leave_to, $scanEnd));
-                for ($d = $from->copy(); $d->lte($to); $d->addDay()) {
-                    $paidLeaveDates[$d->format('Y-m-d')] = true;
-                }
-            });
-
-        $workedDays = 0;
-        $current    = \Carbon\Carbon::parse($yearStart);
-        $end        = \Carbon\Carbon::parse($scanEnd);
+        $attendCount = 0;
+        $current     = \Carbon\Carbon::parse($yearStart);
+        $end         = \Carbon\Carbon::parse($scanEnd);
 
         while ($current->lte($end)) {
             $dateStr   = $current->format('Y-m-d');
@@ -1410,19 +1203,15 @@ class HrEmployeeController extends Controller
 
             $isWeekendDay = ($dayOfWeek === $empWeekend && !$isWeekendToRegular) || $isRegularToWeekend;
             $isHoliday    = $holidays->contains(fn ($h) => $dateStr >= $h->from_date && $dateStr <= $h->to_date);
-            $isPresent    = array_key_exists($dateStr, $attendedDates);
-            $isPaidLeave  = array_key_exists($dateStr, $paidLeaveDates);
 
-            // Worked Days = Present + Weekly Holiday + Paid Holiday + Paid Leave — i.e.
-            // every day counts unless it's a real, unexcused absence.
-            if ($isWeekendDay || $isHoliday || $isPresent || $isPaidLeave) {
-                $workedDays++;
+            if (!$isWeekendDay && !$isHoliday && array_key_exists($dateStr, $attendedDates)) {
+                $attendCount++;
             }
 
             $current->addDay();
         }
 
-        return (int) floor($workedDays / 18);
+        return (int) floor(($attendCount / 18) * 30);
     }
 
     private function options(): array
@@ -1540,8 +1329,8 @@ class HrEmployeeController extends Controller
             $title = trim($row['title']);
             foreach ($row['files'] as $file) {
                 $ext      = strtolower($file->getClientOriginalExtension());
-                $path     = $file->store("hr/document/{$employee->id}", 'public');
-                $doc = HrEmployeeDocument::create([
+                $path     = $file->store("hr/documents/{$employee->id}", 'public');
+                HrEmployeeDocument::create([
                     'employee_id' => $employee->id,
                     'title'       => $title,
                     'file_path'   => $path,
@@ -1549,27 +1338,6 @@ class HrEmployeeController extends Controller
                     'file_type'   => $ext,
                     'file_size'   => $file->getSize(),
                 ]);
-
-                if (class_exists(\App\Models\File::class)) {
-                    \App\Models\File::create([
-                        'fileable_type' => HrEmployee::class,
-                        'fileable_id' => $employee->id,
-                        'use_case' => 'documents',
-                        'file_name' => (string) \Illuminate\Support\Str::uuid(),
-                        'original_name' => $file->getClientOriginalName(),
-                        'caption' => $title,
-                        'file_path' => $path,
-                        'file_full_path' => asset('storage/'.$path),
-                        'disk' => 'public',
-                        'extension' => $ext,
-                        'size' => $file->getSize(),
-                        'file_type' => $file->getMimeType(),
-                        'source_table' => 'hr_employee_documents',
-                        'source_id' => $doc->id,
-                        'addedby_id' => auth()->id(),
-                    ]);
-                }
-
                 $stored++;
             }
         }
@@ -1589,11 +1357,6 @@ class HrEmployeeController extends Controller
             ->firstOrFail();
 
         Storage::disk('public')->delete($doc->file_path);
-
-        if (class_exists(\App\Models\File::class)) {
-            \App\Models\File::where('source_table', 'hr_employee_documents')->where('source_id', $doc->id)->delete();
-        }
-
         $doc->delete();
 
         return redirect()->route('hr-center.employees.documents.page', $employee->id)
@@ -1693,14 +1456,6 @@ class HrEmployeeController extends Controller
             ->orderBy('date', 'desc')
             ->get();
 
-        // No-OT Dates: show 0 OT for them here too (display only — the stored row is untouched).
-        $noOtDates = \ME\Hr\Models\HrNoOtDate::between($attendanceDateFrom, $attendanceDateTo);
-        foreach ($attendances as $att) {
-            if (isset($noOtDates[\Carbon\Carbon::parse($att->date)->toDateString()])) {
-                $att->total_ot_minute = 0;
-            }
-        }
-
         // Transaction totals
         $txnTotalAdvance    = (float) $transactions->sum('advance_iou');
         $txnTotalEarnings   = (float) $transactions->sum('earnings');
@@ -1745,7 +1500,7 @@ class HrEmployeeController extends Controller
         $this->ensureEmployee($employee);
         $employee->delete();
 
-        return redirect()->back()->with('success', 'Employee deleted successfully.');
+        return redirect()->route('hr-center.employees.index')->with('success', 'Employee deleted successfully.');
     }
 
     private function ensureEmployee(HrEmployee $employee): void
@@ -1833,7 +1588,7 @@ class HrEmployeeController extends Controller
         ];
     }
 
-    private function upsertNomineeInfo(HrEmployee $employee, array $payload, ?string $imagePath = null, $imageFile = null): void
+    private function upsertNomineeInfo(HrEmployee $employee, array $payload, ?string $imagePath = null): void
     {
         $nominee = HrEmployeeNominee::firstOrNew(['employee_id' => $employee->id]);
         $nominee->employee_id = $employee->id;
@@ -1861,11 +1616,6 @@ class HrEmployeeController extends Controller
         }
         $nominee->status = 1;
         $nominee->save();
-
-        if ($imageFile && class_exists(\App\Models\File::class) && function_exists('recordFileColumn')) {
-            $storedPath = $imagePath ? preg_replace('#^storage/#', '', $imagePath) : null;
-            recordFileColumn(HrEmployeeNominee::class, $nominee->id, 'photo', $storedPath, $imageFile, auth()->id());
-        }
     }
 
     private function upsertAgeVerification(HrEmployee $employee, array $payload): void

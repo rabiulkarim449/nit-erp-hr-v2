@@ -5,12 +5,24 @@
 @endsection
 
 @section('contents')
-<div class="flex-grow-1">
+<div class="flex-grow-1 p-4">
     <div class="card">
         <div class="card-header">
             <h4 class="mb-0">Period Locking</h4>
         </div>
         <div class="card-body">
+            @if(session('success'))
+                <div class="alert alert-success alert-dismissible fade show">
+                    {{ session('success') }}
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                </div>
+            @endif
+            @if(session('error'))
+                <div class="alert alert-danger alert-dismissible fade show">
+                    {{ session('error') }}
+                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                </div>
+            @endif
 
             <ul class="nav nav-tabs mb-3">
                 @foreach(['increment' => 'Increment', 'attendance' => 'Attendance', 'salary' => 'Salary'] as $m => $label)
@@ -35,7 +47,7 @@
                     </select>
                 </div>
                 <div class="form-group col-md-2">
-                    <button type="submit" class="btn ui-act ui-act-filter" title="Filter"><i class="fa-solid fa-filter"></i> Filter</button>
+                    <button type="submit" class="btn btn-secondary w-100">Filter</button>
                 </div>
             </form>
 
@@ -72,7 +84,7 @@
                                     <input type="hidden" name="year" value="{{ $year }}">
                                     <input type="hidden" name="month" value="{{ $month }}">
                                     <input type="hidden" name="action" value="{{ $wholeLocked ? 'unlock' : 'lock' }}">
-                                    <button type="submit" class="btn btn-sm btn-icon ui-act ui-act-{{ $wholeLocked ? 'unlock' : 'lock' }}" title="{{ $wholeLocked ? 'Unlock' : 'Lock' }}"><i class="fa-solid {{ $wholeLocked ? 'fa-lock-open' : 'fa-lock' }}"></i></button>
+                                    <button type="submit" class="btn btn-sm {{ $wholeLocked ? 'btn-outline-secondary' : 'btn-success' }}">{{ $wholeLocked ? 'Unlock' : 'Lock' }}</button>
                                 </form>
                             </td>
                         </tr>
@@ -95,7 +107,7 @@
                                         <input type="hidden" name="month" value="{{ $month }}">
                                         <input type="hidden" name="department_id" value="{{ $row['department']->id }}">
                                         <input type="hidden" name="action" value="{{ $row['is_locked'] ? 'unlock' : 'lock' }}">
-                                        <button type="submit" class="btn btn-sm btn-icon ui-act ui-act-{{ $row['is_locked'] ? 'unlock' : 'lock' }}" title="{{ $row['is_locked'] ? 'Unlock' : 'Lock' }}"><i class="fa-solid {{ $row['is_locked'] ? 'fa-lock-open' : 'fa-lock' }}"></i></button>
+                                        <button type="submit" class="btn btn-sm {{ $row['is_locked'] ? 'btn-outline-secondary' : 'btn-success' }}">{{ $row['is_locked'] ? 'Unlock' : 'Lock' }}</button>
                                     </form>
                                 </td>
                             </tr>

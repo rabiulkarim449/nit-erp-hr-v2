@@ -1,6 +1,6 @@
 {
     "name": "mestiaque/hr",
-    "description": "HR & Payroll module for Laravel ERP (by Natore-IT)",
+    "description": "HR & Payroll module for Laravel ERP (by M. Estiaque Ahmed Khan)",
     "type": "library",
     "keywords": [
         "laravel",
@@ -11,9 +11,9 @@
     ],
     "authors": [
         {
-            "name": "Natore-IT",
-            "email": "info@natoreit.com",
-            "homepage": "https://natoreit.com"
+            "name": "M. Estiaque Ahmed Khan",
+            "email": "info@mestiaque.com",
+            "homepage": "https://mestiaque.com"
         }
     ],
     "require": {
@@ -26,9 +26,6 @@
     "require-dev": {
         "orchestra/testbench": "^8.0|^9.0",
         "phpunit/phpunit": "^10.0|^11.0"
-    },
-    "suggest": {
-        "phpoffice/phpspreadsheet": "Required to use the 'Export Excel' button on report screens (converts a report's rendered HTML table into a real .xlsx download)."
     },
     "autoload": {
         "psr-4": {

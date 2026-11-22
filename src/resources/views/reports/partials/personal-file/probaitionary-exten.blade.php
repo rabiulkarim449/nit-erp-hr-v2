@@ -61,7 +61,6 @@
       
       <!-- Letter Header -->
       <header class="letter-header text-center" style="margin-bottom: 5mm; padding: 0mm 10mm;">
-        @if(report_logo_url())<img src="{{ report_logo_url() }}" alt="Logo" style="display:block;height:50px;max-width:160px;object-fit:contain;margin:0 auto 4px;">@endif
         <h1 class="company-name" style="color: black">{{ $companyNameSfl }}</h1>
         <p class="company-address">{{ $companyAddressSfl }}</p>
       </header>

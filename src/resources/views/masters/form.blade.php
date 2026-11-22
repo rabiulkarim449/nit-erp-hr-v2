@@ -5,7 +5,7 @@
 @endsection
 
 @section('contents')
-<div class="flex-grow-1">
+<div class="flex-grow-1 p-4">
     <div class="card">
         <div class="card-header">
             <h4 class="mb-0">{{ $item->exists ? 'Edit' : 'Create' }} {{ $entity['title'] }}</h4>
@@ -23,11 +23,11 @@
                 </div>
 
                 <div class="text-right">
-                    <button type="submit" class="btn btn-sm ui-act ui-act-save" title="Save"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Save</button>
                     @if($entityKey === 'bonus-titles')
-                        <button type="submit" name="add_policy" value="1" class="btn btn-sm ui-act ui-act-save" title="Save & Add Policy"><i class="fa-solid fa-floppy-disk"></i> Save & Add Policy</button>
+                        <button type="submit" name="add_policy" value="1" class="btn btn-info btn-sm">Save & Add Policy</button>
                     @endif
-                    <a href="{{ route('hr-center.masters.index', $entityKey) }}" class="btn btn-sm ui-act ui-act-back" title="Back"><i class="fa-solid fa-arrow-left"></i> Back</a>
+                    <a href="{{ route('hr-center.masters.index', $entityKey) }}" class="btn btn-light btn-sm">Back</a>
                 </div>
             </form>
         </div>

@@ -5,7 +5,7 @@
 @endsection
 
 @section('contents')
-<div class="flex-grow-1">
+<div class="flex-grow-1 p-4">
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h5 class="mb-0">{{ $bangla ? 'কর্মচারী তথ্য রিপোর্ট' : 'Employee Basic Info Report' }}</h5>
