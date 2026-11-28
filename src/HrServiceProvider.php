@@ -28,7 +28,7 @@ class HrServiceProvider extends ServiceProvider
         ], 'hr-config');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([\ME\Hr\Console\Commands\AbsentAlertCommand::class, \ME\Hr\Console\Commands\AbsenceLettersCommand::class]);
+            $this->commands([\ME\Hr\Console\Commands\AbsentAlertCommand::class, \ME\Hr\Console\Commands\AbsenceLettersCommand::class, \ME\Hr\Console\Commands\DailyManpowerMailCommand::class]);
         }
 
         // Morning mail: employees absent several working days in a row (Settings > Mail Notifications).
@@ -38,11 +38,14 @@ class HrServiceProvider extends ServiceProvider
             if (config('hr.absence_letters.enabled', true)) {
                 $schedule->command('hr:absence-letters')->dailyAt(config('hr.absence_letters.at', '08:30'))->withoutOverlapping();
             }
+            // Daily Manpower SFL report to its recipients every morning.
+            $schedule->command('hr:daily-manpower-mail')->dailyAt(config('hr.daily_manpower_mail.at', '09:00'))->withoutOverlapping();
         });
 
         config(['mail_notifications.actions' => array_merge([
             \ME\Hr\Services\AbsentAlert::MAIL_ACTION => ['title' => 'HR: Employee absent ' . config('hr.absent_alert.days', 3) . ' days in a row', 'group' => 'HR', 'approval' => false],
             \ME\Hr\Services\AbsenceLetters::MAIL_ACTION => ['title' => 'HR: Absence letters issued (1st / 2nd / 3rd) and auto Resign', 'group' => 'HR', 'approval' => false],
+            \ME\Hr\Services\DailyManpowerMail::MAIL_ACTION => ['title' => 'HR: Daily Manpower SFL report (every morning ' . config('hr.daily_manpower_mail.at', '09:00') . ')', 'group' => 'HR', 'approval' => false],
         ], config('mail_notifications.actions', []))]);
 
         // Merge hr-permission into main permission config

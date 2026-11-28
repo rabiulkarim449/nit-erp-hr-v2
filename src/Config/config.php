@@ -46,6 +46,15 @@ return [
         'at'   => env('HR_ABSENT_ALERT_AT', '09:00'),
     ],
     /*
+     | Daily Manpower SFL report mailed every morning at `at` (hr:daily-manpower-mail) to the users
+     | picked in Settings > Mail Notifications plus `to` (comma-separated addresses, for people
+     | without an ERP login).
+     */
+    'daily_manpower_mail' => [
+        'at' => env('HR_DAILY_MANPOWER_MAIL_AT', '09:00'),
+        'to' => array_values(array_filter(array_map('trim', explode(',', (string) env('HR_DAILY_MANPOWER_MAIL_TO', ''))))),
+    ],
+    /*
      | Section 27(3A) absence letters (hr:absence-letters, every morning at `at`): 1st letter after
      | `days` calendar days absent, 2nd and 3rd `days` after the previous one; the 3rd marks Resign.
      */
