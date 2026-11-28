@@ -269,6 +269,13 @@ return [
                     'permission' => 'hr_disciplinary_notice',
                 ],
                 [
+                    'title'      => 'Operator Skill Evaluation',
+                    'icon'       => 'fa-solid fa-user-check',
+                    'route'      => '/admin/hr-center/skill-evaluations',
+                    'icon_color' => 'text-warning',
+                    'permission' => 'hr_skill_evaluation',
+                ],
+                [
                     'title'      => 'Weekend to Regular',
                     'icon'       => 'fa-solid fa-arrow-right',
                     'route'      => '/admin/hr-center/regular-to-weekend',

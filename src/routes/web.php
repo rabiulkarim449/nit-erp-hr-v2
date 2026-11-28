@@ -11,6 +11,7 @@ use ME\Hr\Http\Controllers\HrEmployeeAssetController;
 use ME\Hr\Http\Controllers\HrCompanyAssetController;
 use ME\Hr\Http\Controllers\CompanyAssetImportController;
 use ME\Hr\Http\Controllers\HrDisciplinaryNoticeController;
+use ME\Hr\Http\Controllers\HrSkillEvaluationController;
 use ME\Hr\Http\Controllers\HrMasterController;
 use ME\Hr\Http\Controllers\HrReportController;
 use ME\Hr\Http\Controllers\ProductionRateController;
@@ -161,6 +162,16 @@ Route::middleware($route['middleware'] ?? ['web'])
 		Route::put('/disciplinary-notices/{id}', [HrDisciplinaryNoticeController::class, 'update'])->name('disciplinary-notices.update');
 		Route::delete('/disciplinary-notices/{id}', [HrDisciplinaryNoticeController::class, 'destroy'])->name('disciplinary-notices.destroy');
 		Route::get('/disciplinary-notices/{id}/print', [HrDisciplinaryNoticeController::class, 'print'])->name('disciplinary-notices.print');
+
+		// Operator Skill Evaluation (practical test + score → grade)
+		Route::get('/skill-evaluations', [HrSkillEvaluationController::class, 'index'])->name('skill-evaluations.index');
+		Route::get('/skill-evaluations/create', [HrSkillEvaluationController::class, 'create'])->name('skill-evaluations.create');
+		Route::post('/skill-evaluations', [HrSkillEvaluationController::class, 'store'])->name('skill-evaluations.store');
+		Route::post('/skill-evaluations/grade-scale', [HrSkillEvaluationController::class, 'saveScale'])->name('skill-evaluations.scale');
+		Route::get('/skill-evaluations/{id}/edit', [HrSkillEvaluationController::class, 'edit'])->name('skill-evaluations.edit');
+		Route::put('/skill-evaluations/{id}', [HrSkillEvaluationController::class, 'update'])->name('skill-evaluations.update');
+		Route::delete('/skill-evaluations/{id}', [HrSkillEvaluationController::class, 'destroy'])->name('skill-evaluations.destroy');
+		Route::get('/skill-evaluations/{id}/print', [HrSkillEvaluationController::class, 'print'])->name('skill-evaluations.print');
 
 		// Floor Lines (Block / Line)
 		Route::get('/masters/floor-lines', [HrFloorLineController::class, 'index'])->name('floor-lines.index');

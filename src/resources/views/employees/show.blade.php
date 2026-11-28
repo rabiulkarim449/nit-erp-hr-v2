@@ -108,6 +108,8 @@
         <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tab-settlement">Final Settlement @if($employee->finalSettlement)<span class="badge badge-light ml-1">1</span>@endif</a></li>
         <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tab-gate-pass">Gate Pass <span class="badge badge-light ml-1">{{ count($gatePasses) }}</span></a></li>
         <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tab-assets">Assets <span class="badge badge-light ml-1">{{ count($assets) }}</span></a></li>
+        @php $skillEvals = \ME\Hr\Models\HrSkillEvaluation::where('employee_id', $employee->id)->latest('eval_date')->latest('id')->get(); @endphp
+        <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tab-skill">Skill Evaluation <span class="badge badge-light ml-1">{{ count($skillEvals) }}</span></a></li>
     </ul>
 
     <div class="tab-content card border-top-0 rounded-0 rounded-bottom">
@@ -754,6 +756,40 @@
                             </tr>
                         @empty
                             <tr><td colspan="8" class="text-center text-muted">No assets issued.</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {{-- ===== TAB 16: OPERATOR SKILL EVALUATION ===== --}}
+            <div class="tab-pane tab-section" id="tab-skill">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="section-title mb-0">Operator Skill Evaluations</div>
+                    @can('hr_skill_evaluation.add')
+                        <a href="{{ route('hr-center.skill-evaluations.create', ['employee_id' => $employee->id]) }}" class="btn btn-sm ui-act ui-act-create"><i class="fa-solid fa-plus"></i> New Evaluation</a>
+                    @endcan
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm">
+                        <thead class="thead-light">
+                            <tr><th>#</th><th>Test Date</th><th>Type</th><th>Operations</th><th class="text-right">Avg Efficiency</th><th class="text-right">Total Marks</th><th class="text-center">Grade</th><th class="text-center">Previous</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        @forelse($skillEvals as $i => $ev)
+                            <tr>
+                                <td>{{ $i + 1 }}</td>
+                                <td>{{ optional($ev->eval_date)->format('d M Y') }}</td>
+                                <td>{{ $ev->type_label }}</td>
+                                <td>{{ collect($ev->operations)->pluck('name')->filter()->implode(', ') ?: '—' }}</td>
+                                <td class="text-right">{{ $ev->avg_efficiency !== null ? number_format((float) $ev->avg_efficiency, 1) . '%' : '—' }}</td>
+                                <td class="text-right">{{ $ev->total_score ?? '—' }}</td>
+                                <td class="text-center"><strong>{{ $ev->grade ?? '—' }}</strong></td>
+                                <td class="text-center">{{ $ev->previous_grade ?: '—' }}</td>
+                                <td class="text-center">@can('hr_skill_evaluation.view')<a href="{{ route('hr-center.skill-evaluations.print', $ev->id) }}" target="_blank" class="btn-custom ui-act ui-act-print" title="Print"><i class="fa-solid fa-print"></i></a>@endcan</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="9" class="text-center text-muted">No skill evaluation yet.</td></tr>
                         @endforelse
                         </tbody>
                     </table>
