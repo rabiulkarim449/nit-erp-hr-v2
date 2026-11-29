@@ -2972,21 +2972,21 @@ class HrReportController extends Controller
 
     /**
      * Daily Manpower SFL rows: Suhana Fashions' fixed badge blocks (employee_id 1000-12999,
-     * see SalaryReportService::sflSummaryBucketCodeFor()), always all twelve, in this order.
+     * see SalaryReportService::sflSummaryBucketCodeFor()), always all of them, in this order.
+     * An array is a department shown with its sub-sections under it (the department row is
+     * their total).
      */
     private const SFL_MANPOWER_ROWS = [
-        1000  => 'Management Staff',
-        2000  => 'Staff',
-        3000  => 'Cutting',
-        4000  => 'Sewing Operator',
-        5000  => 'Embroidery',
-        6000  => 'Iron',
-        7000  => 'Quality',
-        8000  => 'Finishing',
-        9000  => 'Learner',
-        10000 => 'Sample',
-        11000 => 'Jacquard',
-        12000 => 'Admin',
+        'Management Staff' => 1000,
+        'Staff' => 2000,
+        'Cutting' => 3000,
+        'Sewing Department' => ['Operator' => 4000, 'Helper' => 9000, 'Iron Man' => 6000],
+        'Embroidery' => 5000,
+        'Quality' => 7000,
+        'Finishing' => 8000,
+        'Sample' => 10000,
+        'Jacquard' => 11000,
+        'Admin' => 12000,
     ];
 
     /**
@@ -3033,7 +3033,7 @@ class HrReportController extends Controller
             // Attendance report: employees not employed on the date (joined later / already
             // exited) are left out, and anyone who punched in on an off day counts as present.
             $presentKeys = ['present', 'late', 'early_exit', 'eo', 'punch_missing', 'pm', 'late_and_early_exit', 'leo', 'late_and_punch_missing', 'lpm'];
-            $addRow = function (string $label, $groupEmployees, bool $keepEmpty = false) use (&$rows, &$grand, $reportDate, $sexNames, $presentKeys) {
+            $addRow = function (string $label, $groupEmployees, bool $keepEmpty = false, int $level = 0) use (&$rows, &$grand, $reportDate, $sexNames, $presentKeys) {
                 $row = ['female' => 0, 'male' => 0, 'gender_unset' => 0, 'leave' => 0, 'present' => 0, 'absent' => 0, 'off_day' => 0];
 
                 foreach ($groupEmployees as $employee) {
@@ -3086,7 +3086,7 @@ class HrReportController extends Controller
                 }
                 $row['remarks'] = implode(', ', $remarks);
 
-                $rows->push(['section' => $label] + $row);
+                $rows->push(['section' => $label, 'level' => $level] + $row);
 
                 foreach (array_keys($grand) as $key) {
                     $grand[$key] += $row[$key];
@@ -3095,8 +3095,22 @@ class HrReportController extends Controller
 
             if ($isSfl) {
                 $byBlock = $employees->groupBy(fn ($employee) => SalaryReportService::sflSummaryBucketCodeFor($employee->employee_id));
-                foreach (self::SFL_MANPOWER_ROWS as $code => $label) {
-                    $addRow($label, $byBlock->get($code, collect()), true);
+                foreach (self::SFL_MANPOWER_ROWS as $label => $code) {
+                    if (! is_array($code)) {
+                        $addRow($label, $byBlock->get($code, collect()), true);
+                        continue;
+                    }
+                    // Department with sub-sections: its row is their total (not added to the grand total again).
+                    $at = $rows->count();
+                    foreach ($code as $subLabel => $subCode) {
+                        $addRow($subLabel, $byBlock->get($subCode, collect()), true, 1);
+                    }
+                    $subs = $rows->slice($at);
+                    $head = ['section' => $label, 'level' => 0, 'is_group' => true, 'remarks' => ''];
+                    foreach (['female', 'male', 'gender_unset', 'manpower_total', 'leave', 'present', 'present_total', 'absent', 'off_day', 'others_total'] as $k) {
+                        $head[$k] = $subs->sum($k);
+                    }
+                    $rows->splice($at, 0, [$head]);
                 }
             } else {
                 $sectionMap = collect($options['sections'] ?? [])->pluck('name', 'id');
@@ -3111,6 +3125,7 @@ class HrReportController extends Controller
                 'printTitle' => $isSfl ? 'Daily Manpower SFL' : 'Daily Manpower Report',
                 'rowLabel' => $isSfl ? 'Department' : 'Section',
                 'totalLabel' => $isSfl ? 'Grand Total :' : null,
+                'hideRemarks' => $isSfl,
             ], $report);
         }
 

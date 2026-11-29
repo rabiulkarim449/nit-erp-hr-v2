@@ -17,12 +17,11 @@
         <table style="width:100%;border-collapse:collapse;font-size:12px;">
             <thead>
                 <tr style="background:#eef2f9;">
-                    <th rowspan="2" style="{{ $cell }}text-align:left;">Department</th>
+                    <th rowspan="2" style="{{ $cell }}text-align:left;width:18%;">Department</th>
                     <th colspan="2" style="{{ $cell }}">Man power</th>
                     <th rowspan="2" style="{{ $cell }}">Total</th>
                     <th colspan="3" style="{{ $cell }}">Present</th>
                     <th colspan="2" style="{{ $cell }}">Others</th>
-                    <th rowspan="2" style="{{ $cell }}">Remarks</th>
                 </tr>
                 <tr style="background:#eef2f9;">
                     @foreach(['Female', 'Male', 'Leave', 'Present', 'Total', 'Absent', 'Total'] as $h)<th style="{{ $cell }}">{{ $h }}</th>@endforeach
@@ -30,8 +29,9 @@
             </thead>
             <tbody>
                 @forelse($rows as $row)
-                    <tr>
-                        <td style="{{ $cell }}text-align:left;">{{ $row['section'] }}</td>
+                    @php $grp = ! empty($row['is_group']); @endphp
+                    <tr style="{{ $grp ? 'background:#f4f6fa;font-weight:bold;' : '' }}">
+                        <td style="{{ $cell }}text-align:left;{{ ($row['level'] ?? 0) ? 'padding-left:22px;' : '' }}">{{ $row['section'] }}</td>
                         <td style="{{ $cell }}">{{ $row['female'] }}</td>
                         <td style="{{ $cell }}">{{ $row['male'] }}</td>
                         <td style="{{ $cell }}font-weight:bold;">{{ $row['manpower_total'] }}</td>
@@ -40,10 +40,9 @@
                         <td style="{{ $cell }}font-weight:bold;">{{ $row['present_total'] }}</td>
                         <td style="{{ $cell }}">{{ $row['absent'] }}</td>
                         <td style="{{ $cell }}font-weight:bold;">{{ $row['others_total'] }}</td>
-                        <td style="{{ $cell }}text-align:left;font-size:11px;">{{ $row['remarks'] ?? '' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="10" style="{{ $cell }}">No employees found.</td></tr>
+                    <tr><td colspan="9" style="{{ $cell }}">No employees found.</td></tr>
                 @endforelse
             </tbody>
             @if(count($rows))
@@ -58,7 +57,6 @@
                         <td style="{{ $cell }}">{{ $grand['present_total'] }}</td>
                         <td style="{{ $cell }}">{{ $grand['absent'] }}</td>
                         <td style="{{ $cell }}">{{ $grand['others_total'] }}</td>
-                        <td style="{{ $cell }}text-align:left;font-size:11px;">{{ collect(['Off day' => $grand['off_day'] ?? 0, 'Gender not set' => $grand['gender_unset'] ?? 0])->filter()->map(fn ($n, $k) => $k . ': ' . $n)->implode(', ') }}</td>
                     </tr>
                 </tfoot>
             @endif

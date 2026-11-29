@@ -71,6 +71,8 @@
     .tl { text-align: left; }
     .tc { text-align: center; }
     .b { font-weight: 700; }
+    .grp-row td { font-weight: 700; background: #f7f7f7; }
+    .sub-row td.tl { padding-left: 22px; }
     .total-row td {
         font-weight: 700;
         background: #f7f7f7;
@@ -118,26 +120,27 @@
     <table class="t">
         <thead>
             <tr>
-                <th rowspan="2" class="tl" style="width: 28%;">{{ $rowLabel ?? 'Section' }}</th>
+                <th rowspan="2" class="tl" style="width: {{ !empty($hideRemarks) ? '16%' : '28%' }};">{{ $rowLabel ?? 'Section' }}</th>
                 <th colspan="2">Man power</th>
-                <th rowspan="2" style="width: 7%;">Total</th>
+                @php $nw = !empty($hideRemarks) ? '10.5%' : '6%'; @endphp
+                <th rowspan="2" style="width: {{ !empty($hideRemarks) ? '10.5%' : '7%' }};">Total</th>
                 <th colspan="3">Present</th>
                 <th colspan="2">Others</th>
-                <th rowspan="2" style="width: 14%;">Remarks</th>
+                @if(empty($hideRemarks))<th rowspan="2" style="width: 14%;">Remarks</th>@endif
             </tr>
             <tr>
-                <th style="width: 6%;">Female</th>
-                <th style="width: 6%;">Male</th>
-                <th style="width: 6%;">Leave</th>
-                <th style="width: 6%;">Present</th>
-                <th style="width: 6%;">Total</th>
-                <th style="width: 6%;">Absent</th>
-                <th style="width: 6%;">Total</th>
+                <th style="width: {{ $nw }};">Female</th>
+                <th style="width: {{ $nw }};">Male</th>
+                <th style="width: {{ $nw }};">Leave</th>
+                <th style="width: {{ $nw }};">Present</th>
+                <th style="width: {{ $nw }};">Total</th>
+                <th style="width: {{ $nw }};">Absent</th>
+                <th style="width: {{ $nw }};">Total</th>
             </tr>
         </thead>
         <tbody>
             @forelse($rows as $row)
-                <tr>
+                <tr class="{{ !empty($row['is_group']) ? 'grp-row' : (($row['level'] ?? 0) ? 'sub-row' : '') }}">
                     <td class="tl">{{ $row['section'] }}</td>
                     <td class="tc">{{ $row['female'] }}</td>
                     <td class="tc">{{ $row['male'] }}</td>
@@ -147,11 +150,11 @@
                     <td class="tc b">{{ $row['present_total'] }}</td>
                     <td class="tc">{{ $row['absent'] }}</td>
                     <td class="tc b">{{ $row['others_total'] }}</td>
-                    <td class="tl" style="font-size:10px;">{{ $row['remarks'] ?? '' }}</td>
+                    @if(empty($hideRemarks))<td class="tl" style="font-size:10px;">{{ $row['remarks'] ?? '' }}</td>@endif
                 </tr>
             @empty
                 <tr>
-                    <td colspan="10" class="tc">No employees found.</td>
+                    <td colspan="{{ !empty($hideRemarks) ? 9 : 10 }}" class="tc">No employees found.</td>
                 </tr>
             @endforelse
         </tbody>
@@ -167,7 +170,7 @@
                     <td class="tc b">{{ $grand['present_total'] }}</td>
                     <td class="tc">{{ $grand['absent'] }}</td>
                     <td class="tc b">{{ $grand['others_total'] }}</td>
-                    <td class="tl" style="font-size:10px;">{{ collect(['Off day' => $grand['off_day'] ?? 0, 'Gender not set' => $grand['gender_unset'] ?? 0])->filter()->map(fn ($n, $k) => $k . ': ' . $n)->implode(', ') }}</td>
+                    @if(empty($hideRemarks))<td class="tl" style="font-size:10px;">{{ collect(['Off day' => $grand['off_day'] ?? 0, 'Gender not set' => $grand['gender_unset'] ?? 0])->filter()->map(fn ($n, $k) => $k . ': ' . $n)->implode(', ') }}</td>@endif
                 </tr>
             </tfoot>
         @endif
