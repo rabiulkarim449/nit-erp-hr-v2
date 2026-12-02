@@ -46,4 +46,8 @@
     @case('salary-certificate')
         @include('hr::reports.partials.personal-file.salary-certificate')
         @break
+
+    @case('info-update')
+        @include('hr::reports.partials.personal-file.info-update')
+        @break
 @endswitch
