@@ -50,4 +50,8 @@
     @case('info-update')
         @include('hr::reports.partials.personal-file.info-update')
         @break
+
+    @case('info-update-full')
+        @include('hr::reports.partials.personal-file.info-update-full')
+        @break
 @endswitch

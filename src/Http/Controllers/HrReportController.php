@@ -1586,7 +1586,8 @@ class HrReportController extends Controller
             'increment-letter' => 'Increment Letter',
             'probaitionary-exten' => 'Probationary Extension',
             'salary-certificate' => 'Salary Certificate',
-            'info-update' => 'Personal Info Update',
+            'info-update' => 'Personal Info Update (Short)',
+            'info-update-full' => 'Personal Info Update (Full)',
         ];
 
         if ($request->boolean('print')) {
