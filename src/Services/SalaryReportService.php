@@ -839,6 +839,36 @@ class SalaryReportService
         return array_key_exists($code, self::SFL_FIXED_BUCKETS) ? $code : 12000;
     }
 
+    /** The 12 fixed Salary Summary SFL rows (code => label), for the "Move to row" picker. */
+    public static function sflSummaryBuckets(): array
+    {
+        return self::SFL_FIXED_BUCKETS;
+    }
+
+    /**
+     * "Move to another row" picks from the report's filter form, for this print only
+     * (nothing is saved): sfl_move_ids[i] = "4012, 3005" and sfl_move_to[i] = 2000 put
+     * those employees in the Staff row instead of their ID block's row. Returns
+     * UPPERCASE employee_id => bucket code; unknown codes are ignored.
+     */
+    public static function sflSummaryMoves($request): array
+    {
+        $ids = (array) $request->input('sfl_move_ids', []);
+        $to = (array) $request->input('sfl_move_to', []);
+        $moves = [];
+        foreach ($ids as $i => $list) {
+            $code = (int) ($to[$i] ?? 0);
+            if (!array_key_exists($code, self::SFL_FIXED_BUCKETS)) {
+                continue;
+            }
+            foreach (preg_split('/[\s,]+/', (string) $list, -1, PREG_SPLIT_NO_EMPTY) as $id) {
+                $moves[strtoupper($id)] = $code;
+            }
+        }
+
+        return $moves;
+    }
+
     /**
      * Aggregated rows for the "Salary Summary SFL" report — reuses the SFL Salary
      * Sheet's own per-employee figures (buildSalarySheetData with groupBy 'none',
@@ -868,9 +898,12 @@ class SalaryReportService
             $buckets[$code] = ['label' => $label] + $emptyTotals;
         }
 
+        $moves = self::sflSummaryMoves($request);
+
         foreach ($allRows as $row) {
             $emp = $row['emp'];
-            $code = self::sflSummaryBucketCodeFor($emp->employee_id);
+            $code = $moves[strtoupper(trim((string) $emp->employee_id))]
+                ?? self::sflSummaryBucketCodeFor($emp->employee_id);
 
             $buckets[$code]['emp']++;
             $buckets[$code]['basic']     += (float) $row['basic'];

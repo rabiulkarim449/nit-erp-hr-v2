@@ -239,6 +239,41 @@
                         </select>
                     </div>
 
+                    @if($salaryReportType === 'salary-summary-sfl')
+                        @php
+                            $sflBuckets = \ME\Hr\Services\SalaryReportService::sflSummaryBuckets();
+                            $sflMoveIds = array_values((array) $request->input('sfl_move_ids', []));
+                            $sflMoveTo = array_values((array) $request->input('sfl_move_to', []));
+                            $sflMoveCount = max(1, count($sflMoveIds));
+                        @endphp
+                        {{-- This print only, nothing is saved: put employees whose ID block puts them in
+                             the wrong row (e.g. a 4000 code who now works as Staff) in the right row. --}}
+                        <div class="col-12 mb-3">
+                            <label class="mb-1">Move to another row <small class="text-muted">(this print only — e.g. 4012, 3005 → Staff)</small></label>
+                            <div id="sflMoveRows">
+                                @for($i = 0; $i < $sflMoveCount; $i++)
+                                    <div class="row g-2 mb-2 sfl-move-row">
+                                        <div class="col-md-6">
+                                            <input type="text" name="sfl_move_ids[]" class="form-control form-control-sm" value="{{ $sflMoveIds[$i] ?? '' }}" placeholder="Employee ID(s), use , for multiple">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <select name="sfl_move_to[]" class="form-control form-control-sm">
+                                                <option value="">-- Move to row --</option>
+                                                @foreach($sflBuckets as $code => $label)
+                                                    <option value="{{ $code }}" @selected((string) ($sflMoveTo[$i] ?? '') === (string) $code)>{{ $label }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <button type="button" class="btn btn-sm ui-act ui-act-delete sfl-move-remove" title="Remove"><i class="fa-solid fa-xmark"></i></button>
+                                        </div>
+                                    </div>
+                                @endfor
+                            </div>
+                            <button type="button" class="btn btn-sm ui-act ui-act-create" id="sflMoveAdd" title="Add"><i class="fa-solid fa-plus"></i> Add</button>
+                        </div>
+                    @endif
+
                     <input type="hidden" name="_render" id="renderFlag" value="0">
                     <input type="hidden" name="xlsx" id="xlsxFlag" value="0">
                     <div class="col-md-3 mb-3 d-flex align-items-end">
@@ -322,6 +357,29 @@ document.addEventListener('DOMContentLoaded', function () {
 
     toggleBonusFields();
 });
+
+(function () {
+    var box = document.getElementById('sflMoveRows');
+    var add = document.getElementById('sflMoveAdd');
+    if (!box || !add) return;
+    add.addEventListener('click', function () {
+        var row = box.querySelector('.sfl-move-row').cloneNode(true);
+        row.querySelector('input').value = '';
+        row.querySelector('select').value = '';
+        box.appendChild(row);
+    });
+    box.addEventListener('click', function (e) {
+        var btn = e.target.closest('.sfl-move-remove');
+        if (!btn) return;
+        var row = btn.closest('.sfl-move-row');
+        if (box.querySelectorAll('.sfl-move-row').length > 1) {
+            row.remove();
+        } else {
+            row.querySelector('input').value = '';
+            row.querySelector('select').value = '';
+        }
+    });
+})();
 
 $('.select2').select2({
     placeholder: 'All',
