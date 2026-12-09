@@ -3840,6 +3840,12 @@ class HrReportController extends Controller
         $options = $this->employeeReportOptions();
 
         $employees = $this->employeeReportQuery($request)
+            // Fixed Salary only: someone who joins after the period ends (e.g. a December
+            // joiner on a November sheet) has no days in it, so is left off. Kept out of the
+            // shared employeeReportQuery() on purpose, so no other report changes.
+            ->when($reportType === 'fixed', fn ($q) => $q->where(function ($q) use ($to) {
+                $q->whereNull('join_date')->orWhere('join_date', '<=', Carbon::parse($to)->toDateString());
+            }))
             ->with(['designation:id,name,bn_name,grade', 'department:id,name,bn_name', 'section:id,name,bn_name'])
             ->orderBy('department_id')
             ->orderBy('section_id')
