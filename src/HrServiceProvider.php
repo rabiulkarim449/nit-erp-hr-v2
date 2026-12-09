@@ -9,6 +9,8 @@ class HrServiceProvider extends ServiceProvider
 {
     public function boot(Router $router)
     {
+        $this->registerNumberInputStyle();
+
         $router->aliasMiddleware('hr.machine', HrMachineTokenMiddleware::class);
 
         if (file_exists(__DIR__ . '/routes/web.php')) {
@@ -100,5 +102,26 @@ class HrServiceProvider extends ServiceProvider
         if (file_exists(__DIR__ . '/Config/checklist.php')) {
             $this->mergeConfigFrom(__DIR__ . '/Config/checklist.php', 'checklist');
         }
+    }
+
+    /**
+     * Number inputs across the admin panel: no spinner arrows, text centered.
+     * Pushed once per request into the admin layout's @stack('css'); every
+     * SFL package registers this, the shared container flag keeps it single.
+     */
+    private function registerNumberInputStyle(): void
+    {
+        \Illuminate\Support\Facades\View::composer('*layouts.app', function ($view) {
+            if ($this->app->bound('sfl.number-input-style')) {
+                return;
+            }
+            $this->app->instance('sfl.number-input-style', true);
+
+            $view->getFactory()->startPush('css', '<style>'
+                . 'input[type="number"]::-webkit-outer-spin-button,'
+                . 'input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}'
+                . 'input[type="number"]{-moz-appearance:textfield;appearance:textfield;text-align:center !important;}'
+                . '</style>');
+        });
     }
 }
