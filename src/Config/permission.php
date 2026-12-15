@@ -105,7 +105,7 @@ return [
 
         'hr_employee' => [
             'label' => 'Employee',
-            'permissions' => [ 'list' => 'List', 'add' => 'Create', 'edit' => 'Edit', 'view' => 'View', 'delete' => 'Delete', 'all' => 'All' ],
+            'permissions' => [ 'list' => 'List', 'add' => 'Create', 'edit' => 'Edit', 'view' => 'View', 'delete' => 'Delete', 'restore' => 'Restore Deleted', 'all' => 'All' ],
         ],
         'hr_leave_approval' => [
             'label' => 'Leave Approval',

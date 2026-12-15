@@ -11,6 +11,7 @@ use ME\Hr\Http\Controllers\HrEmployeeAssetController;
 use ME\Hr\Http\Controllers\HrCompanyAssetController;
 use ME\Hr\Http\Controllers\CompanyAssetImportController;
 use ME\Hr\Http\Controllers\HrDisciplinaryNoticeController;
+use ME\Hr\Http\Controllers\HrDeletedEmployeeController;
 use ME\Hr\Http\Controllers\HrSkillEvaluationController;
 use ME\Hr\Http\Controllers\HrMasterController;
 use ME\Hr\Http\Controllers\HrReportController;
@@ -39,6 +40,9 @@ Route::middleware($route['middleware'] ?? ['web'])
 		Route::match(['get', 'post'], '/attendances/sync-status', [\ME\Hr\Http\Controllers\AttendanceController::class, 'syncStatus'])->name('attendances.sync-status');
 		Route::get('/', [HrDashboardController::class, 'index'])->name('dashboard');
 		Route::get('/employees', [HrEmployeeController::class, 'index'])->name('employees.index');
+		// Deleted Employees: put back from the Data Change Log (permission hr_employee.restore).
+		Route::get('/employees/deleted', [HrDeletedEmployeeController::class, 'index'])->name('employees.deleted');
+		Route::post('/employees/deleted/restore', [HrDeletedEmployeeController::class, 'restore'])->name('employees.deleted.restore');
 		Route::get('/employees/{employee}/view', [HrEmployeeController::class, 'show'])->name('employees.show');
 		Route::post('/employees', [HrEmployeeController::class, 'store'])->name('employees.store');
 		Route::put('/employees/{employee}/profile', [HrEmployeeController::class, 'updateProfile'])->name('employees.profile.update');
