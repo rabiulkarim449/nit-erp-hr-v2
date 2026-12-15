@@ -9,12 +9,7 @@
     <div class="card mb-3">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h4 class="mb-0">Employees</h4>
-            <div class="d-flex" style="gap:6px">
-                @can('hr_employee.restore')
-                    <a href="{{ route('hr-center.employees.deleted') }}" class="btn btn-sm ui-act ui-act-nav" title="Deleted Employees — restore"><i class="fa-solid fa-trash-arrow-up"></i> Deleted Employees</a>
-                @endcan
-                <a href="javascript:void(0)" class="btn btn-sm ui-act ui-act-create" data-toggle="modal" data-target="#CreateEmployeeModal" title="Create Employee"><i class="fa-solid fa-plus"></i> Create Employee</a>
-            </div>
+            <a href="javascript:void(0)" class="btn btn-sm ui-act ui-act-create" data-toggle="modal" data-target="#CreateEmployeeModal" title="Create Employee"><i class="fa-solid fa-plus"></i> Create Employee</a>
         </div>
         <div class="card-body">
 

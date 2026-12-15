@@ -105,7 +105,7 @@ return [
 
         'hr_employee' => [
             'label' => 'Employee',
-            'permissions' => [ 'list' => 'List', 'add' => 'Create', 'edit' => 'Edit', 'view' => 'View', 'delete' => 'Delete', 'restore' => 'Restore Deleted', 'all' => 'All' ],
+            'permissions' => [ 'list' => 'List', 'add' => 'Create', 'edit' => 'Edit', 'view' => 'View', 'delete' => 'Delete', 'all' => 'All' ],
         ],
         'hr_leave_approval' => [
             'label' => 'Leave Approval',
@@ -195,6 +195,10 @@ return [
         'hr_daily_manpower_sfl_report' => [
             'label' => 'Daily Manpower SFL',
             'permissions' => ['view' => 'View', 'all' => 'All']
+        ],
+        'hr_deleted_employee_report' => [
+            'label' => 'Deleted Employee',
+            'permissions' => ['view' => 'View & Restore', 'all' => 'All']
         ],
         'hr_job_card_report' => [
             'label' => 'Job Card',

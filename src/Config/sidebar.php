@@ -338,6 +338,13 @@ return [
                                     'icon_color' => 'text-warning',
                                     'permission' => 'hr_daily_manpower_sfl_report',
                                 ],
+                                [
+                                    'title'      => 'Deleted Employee',
+                                    'icon'       => 'fa-solid fa-arrow-right',
+                                    'route'      => '/admin/hr-center/reports/deleted-employees',
+                                    'icon_color' => 'text-warning',
+                                    'permission' => 'hr_deleted_employee_report',
+                                ],
                             ],
                         ],
 

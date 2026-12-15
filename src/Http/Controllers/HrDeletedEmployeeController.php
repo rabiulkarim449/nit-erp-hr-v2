@@ -15,11 +15,11 @@ use ME\Hr\Models\HrEmployee;
  * Deleted Employees: an employee delete removes the hr_employees row, but the host's Data Change
  * Log (activity_logs, event "delete") keeps the whole row. This page lists those still deleted and
  * puts the ticked ones back with the same id and data — their attendance, salary, leave … rows
- * (kept under that id) belong to them again. Permission: hr_employee.restore.
+ * (kept under that id) belong to them again. Sidebar: HR → Reports → Employee → Deleted Employee; permission hr_deleted_employee_report.view (view & restore).
  */
 class HrDeletedEmployeeController extends Controller
 {
-    private const ABILITY = 'hr_employee.restore';
+    private const ABILITY = 'hr_deleted_employee_report.view';
 
     public function index(Request $request): View
     {

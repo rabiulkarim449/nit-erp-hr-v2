@@ -1,14 +1,14 @@
 @extends('admin.layouts.app')
 
 @section('title')
-<title>Deleted Employees</title>
+<title>Deleted Employee</title>
 @endsection
 
 @section('contents')
 <div class="flex-grow-1">
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <h4 class="mb-0">Deleted Employees <small class="text-muted">restore</small></h4>
+            <h4 class="mb-0">Deleted Employee <small class="text-muted">tick and restore</small></h4>
             <a href="{{ route('hr-center.employees.index') }}" class="btn btn-sm ui-act ui-act-nav"><i class="fa-solid fa-users"></i> Employees</a>
         </div>
         <div class="card-body">
