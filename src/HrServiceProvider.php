@@ -30,7 +30,7 @@ class HrServiceProvider extends ServiceProvider
         ], 'hr-config');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([\ME\Hr\Console\Commands\AbsentAlertCommand::class, \ME\Hr\Console\Commands\AbsenceLettersCommand::class, \ME\Hr\Console\Commands\DailyManpowerMailCommand::class]);
+            $this->commands([\ME\Hr\Console\Commands\AbsentAlertCommand::class, \ME\Hr\Console\Commands\AbsenceLettersCommand::class, \ME\Hr\Console\Commands\DailyManpowerMailCommand::class, \ME\Hr\Console\Commands\AttendanceFromMachineLogsCommand::class]);
         }
 
         // Morning mail: employees absent several working days in a row (Settings > Mail Notifications).

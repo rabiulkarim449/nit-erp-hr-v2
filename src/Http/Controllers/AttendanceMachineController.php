@@ -217,6 +217,35 @@ class AttendanceMachineController extends Controller
         }
     }
 
+    /**
+     * Build attendance again from the punches already in hr_attendance_machine_logs — for employees
+     * whose punches were saved while they were missing (deleted, then restored) or added late.
+     * Punches go through the same shift windows as live ones (first in / last out wins), so running
+     * it twice changes nothing. $codes = Emp IDs (hr_employees.employee_id). Returns [punches, applied].
+     */
+    public function replayMachineLogs(array $codes, Carbon $from, Carbon $to): array
+    {
+        $punches = 0;
+        $applied = 0;
+        HrAttendanceMachineLog::query()
+            ->whereIn('employee_id', array_map('strval', $codes))
+            ->whereBetween('log_time', [$from->copy()->startOfDay()->toDateTimeString(), $to->copy()->endOfDay()->toDateTimeString()])
+            ->orderBy('log_time')->orderBy('id')
+            ->chunk(500, function ($logs) use (&$punches, &$applied) {
+                foreach ($logs as $log) {
+                    $punches++;
+                    $applied += $this->processAdmsAttendance([
+                        'employeeId' => (string) $log->employee_id,
+                        'time' => (string) $log->log_time,
+                        'deviceId' => $log->device_sn,
+                        'verifyMethod' => $log->type_name,
+                    ]) ? 1 : 0;
+                }
+            });
+
+        return [$punches, $applied];
+    }
+
     private function processAdmsAttendance(array $record): bool
     {
         try {

@@ -10,12 +10,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use ME\Hr\Models\HrEmployee;
+use ME\Hr\Http\Controllers\AttendanceMachineController;
 
 /**
  * Deleted Employees: an employee delete removes the hr_employees row, but the host's Data Change
  * Log (activity_logs, event "delete") keeps the whole row. This page lists those still deleted and
  * puts the ticked ones back with the same id and data — their attendance, salary, leave … rows
- * (kept under that id) belong to them again. Sidebar: HR → Reports → Employee → Deleted Employee; permission hr_deleted_employee_report.view (view & restore).
+ * (kept under that id) belong to them again, and the machine punches saved while they were deleted
+ * are turned into attendance. Sidebar: HR → Reports → Employee → Deleted Employee; permission hr_deleted_employee_report.view (view & restore).
  */
 class HrDeletedEmployeeController extends Controller
 {
@@ -62,6 +64,14 @@ class HrDeletedEmployeeController extends Controller
                     $employee->setRawAttributes(array_intersect_key($r['old'], $columns));
                     $employee->save(); // a "create" line in the Data Change Log
                 });
+                // Punches the machine sent while they were deleted → attendance for those days.
+                if ($r['code'] !== '') {
+                    try {
+                        app(AttendanceMachineController::class)->replayMachineLogs([$r['code']], \Carbon\Carbon::parse($r['deleted_at']), today());
+                    } catch (\Throwable $e) {
+                        report($e);
+                    }
+                }
                 $restored[] = $r['code'] . ' ' . $r['name'];
             } catch (\Throwable $e) {
                 report($e);
