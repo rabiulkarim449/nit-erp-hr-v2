@@ -147,6 +147,10 @@ return [
             'label' => 'Operator Skill Evaluation',
             'permissions' => [ 'list' => 'List', 'add' => 'Create', 'edit' => 'Edit (and grade scale)', 'view' => 'View / Print', 'delete' => 'Delete', 'all' => 'All' ],
         ],
+        'hr_worker_skill_test' => [
+            'label' => 'Interview - Worker Skill Test',
+            'permissions' => [ 'list' => 'List', 'add' => 'Create', 'edit' => 'Edit', 'view' => 'View / Print', 'delete' => 'Delete (draft only)', 'all' => 'All' ],
+        ],
         'hr_regular_to_weekend' => [
             'label' => 'Weekend to Regular',
             'permissions' => [ 'list' => 'List', 'add' => 'Create', 'edit' => 'Edit', 'view' => 'View', 'delete' => 'Delete', 'all' => 'All' ],

@@ -276,6 +276,20 @@ return [
                     'permission' => 'hr_skill_evaluation',
                 ],
                 [
+                    'title'      => 'Interview',
+                    'icon'       => 'fa-solid fa-handshake',
+                    'icon_color' => 'text-info',
+                    'children'   => [
+                        [
+                            'title'      => 'Worker Skill Test',
+                            'icon'       => 'fa-solid fa-stopwatch',
+                            'route'      => '/admin/hr-center/worker-skill-tests',
+                            'icon_color' => 'text-info',
+                            'permission' => 'hr_worker_skill_test',
+                        ],
+                    ],
+                ],
+                [
                     'title'      => 'Weekend to Regular',
                     'icon'       => 'fa-solid fa-arrow-right',
                     'route'      => '/admin/hr-center/regular-to-weekend',

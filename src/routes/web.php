@@ -13,6 +13,7 @@ use ME\Hr\Http\Controllers\CompanyAssetImportController;
 use ME\Hr\Http\Controllers\HrDisciplinaryNoticeController;
 use ME\Hr\Http\Controllers\HrDeletedEmployeeController;
 use ME\Hr\Http\Controllers\HrSkillEvaluationController;
+use ME\Hr\Http\Controllers\HrWorkerSkillTestController;
 use ME\Hr\Http\Controllers\HrMasterController;
 use ME\Hr\Http\Controllers\HrReportController;
 use ME\Hr\Http\Controllers\ProductionRateController;
@@ -176,6 +177,15 @@ Route::middleware($route['middleware'] ?? ['web'])
 		Route::put('/skill-evaluations/{id}', [HrSkillEvaluationController::class, 'update'])->name('skill-evaluations.update');
 		Route::delete('/skill-evaluations/{id}', [HrSkillEvaluationController::class, 'destroy'])->name('skill-evaluations.destroy');
 		Route::get('/skill-evaluations/{id}/print', [HrSkillEvaluationController::class, 'print'])->name('skill-evaluations.print');
+
+		// Interview → Worker Skill Test Report (applicant's practical test; Save Draft / Submit, print as the paper form)
+		Route::get('/worker-skill-tests', [HrWorkerSkillTestController::class, 'index'])->name('worker-skill-tests.index');
+		Route::get('/worker-skill-tests/create', [HrWorkerSkillTestController::class, 'create'])->name('worker-skill-tests.create');
+		Route::post('/worker-skill-tests', [HrWorkerSkillTestController::class, 'store'])->name('worker-skill-tests.store');
+		Route::get('/worker-skill-tests/{id}/edit', [HrWorkerSkillTestController::class, 'edit'])->name('worker-skill-tests.edit');
+		Route::put('/worker-skill-tests/{id}', [HrWorkerSkillTestController::class, 'update'])->name('worker-skill-tests.update');
+		Route::delete('/worker-skill-tests/{id}', [HrWorkerSkillTestController::class, 'destroy'])->name('worker-skill-tests.destroy');
+		Route::get('/worker-skill-tests/{id}/print', [HrWorkerSkillTestController::class, 'print'])->name('worker-skill-tests.print');
 
 		// Floor Lines (Block / Line)
 		Route::get('/masters/floor-lines', [HrFloorLineController::class, 'index'])->name('floor-lines.index');
