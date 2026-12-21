@@ -6,7 +6,8 @@
     $t = $test;
     $rows = collect($t->processes ?? [])->values();
     $total = max(T::PRINT_ROWS, $rows->count());
-    $company = hr_factory('name') ?: (general()->title ?? 'Suhana Fashions Limited.');
+    // The paper form's heading, as the client asked ("Suhana Fashions Limited").
+    $company = 'Suhana Fashions Limited.';
     $n = fn ($v, $d = 0) => $v === null || $v === '' ? '' : rtrim(rtrim(number_format((float) $v, $d, '.', ''), '0'), '.');
     $date = fn ($d) => $d ? $d->format('d-M-Y') : '';
 @endphp
@@ -21,7 +22,7 @@
     .wst h3 { text-align: center; margin: 0 0 6px; font-size: 15px; font-weight: 700; }
     .wst table { border-collapse: collapse; }
     .wst td, .wst th { border: 1px solid #000; padding: 3px 4px; }
-    .wst-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+    .wst-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2px; }
     .wst-top table { border: 2px solid #000; }
     .wst-top .l { font-weight: 700; white-space: nowrap; }
     .wst-top .left { width: 43%; } .wst-top .left td.v { width: 62%; }
