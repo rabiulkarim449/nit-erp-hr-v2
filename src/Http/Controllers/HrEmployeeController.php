@@ -184,6 +184,18 @@ class HrEmployeeController extends Controller
             'profile_image' => 'nullable|image|mimes:jpg,jpeg,png,gif,webp|max:2048',
             'status' => 'required|in:active,inactive',
         ]);
+        $this->createEmployee($payload);
+
+        return redirect()->back()->with('success', 'Employee created successfully.');
+    }
+
+    /**
+     * Create an employee from a validated payload (the Employee form's field names), exactly as the
+     * Employee page does: manpower check, nominee (SFL), salary info from the designation.
+     * Also used by Interview → Worker Skill Test when the last approver approves.
+     */
+    public function createEmployee(array $payload): HrEmployee
+    {
         $payload['status'] = $this->normalizeUserStatus((string) $payload['status']);
         $payload = $this->mapLegacyEmployeePayloadToHrColumns($payload);
 
@@ -211,7 +223,7 @@ class HrEmployeeController extends Controller
         }
         $this->syncDesignationSalaryToEmployee($employee, $payload, true);
 
-        return redirect()->back()->with('success', 'Employee created successfully.');
+        return $employee;
     }
 
     public function updateProfile(Request $request, HrEmployee $employee): RedirectResponse

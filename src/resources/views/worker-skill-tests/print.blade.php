@@ -10,6 +10,7 @@
     $company = 'Suhana Fashions Limited.';
     $n = fn ($v, $d = 0) => $v === null || $v === '' ? '' : rtrim(rtrim(number_format((float) $v, $d, '.', ''), '0'), '.');
     $date = fn ($d) => $d ? $d->format('d-M-Y') : '';
+    $trail = $t->approvalTrail();
 @endphp
 
 @section('title', 'Skill Test Report - ' . $t->report_no)
@@ -34,8 +35,10 @@
     .wst-main td { height: 40px; text-align: center; vertical-align: middle; }
     .wst-main td.t { text-align: left; }
     .wst-main td.big { font-size: 14px; font-weight: 700; }
-    .wst-sign { display: flex; justify-content: space-between; margin-top: 60px; }
-    .wst-sign div { width: 17%; border-top: 1px solid #000; text-align: center; padding-top: 2px; font-size: 13px; }
+    .wst-sign { display: flex; justify-content: space-between; margin-top: 30px; }
+    .wst-sign > div { width: 17%; text-align: center; font-size: 13px; }
+    .wst-sign .who { display: block; min-height: 32px; font-size: 11px; line-height: 1.25; padding-bottom: 2px; }
+    .wst-sign .lbl { display: block; border-top: 1px solid #000; padding-top: 2px; }
 </style>
 @endpush
 
@@ -101,11 +104,20 @@
         </tbody>
     </table>
 
+    {{-- Same order as the paper; an approved step shows who approved it and when, above the line. --}}
     <div class="wst-sign">
-        <div>Line Chief</div>
-        <div>I.E &amp; Planning</div>
-        <div>Production Manager</div>
-        <div>General Manager</div>
+        @foreach(['lc', 'ie', 'pm', 'gm'] as $k)
+            <div>
+                <span class="who">@if($trail[$k]['at']){{ $trail[$k]['name'] }}<br>{{ $trail[$k]['at']->format('d-M-Y h:i A') }}@endif</span>
+                <span class="lbl">{{ $trail[$k]['label'] }}</span>
+            </div>
+        @endforeach
     </div>
 </div>
 @endsection
+
+@if($autoPrint ?? false)
+    @push('js')
+    <script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
+    @endpush
+@endif

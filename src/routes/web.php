@@ -178,7 +178,7 @@ Route::middleware($route['middleware'] ?? ['web'])
 		Route::delete('/skill-evaluations/{id}', [HrSkillEvaluationController::class, 'destroy'])->name('skill-evaluations.destroy');
 		Route::get('/skill-evaluations/{id}/print', [HrSkillEvaluationController::class, 'print'])->name('skill-evaluations.print');
 
-		// Interview → Worker Skill Test Report (applicant's practical test; Save Draft / Submit, print as the paper form)
+		// Interview → Worker Skill Test Report (applicant's practical test; Save Draft / Submit, 4-step approval, print as the paper form)
 		Route::get('/worker-skill-tests', [HrWorkerSkillTestController::class, 'index'])->name('worker-skill-tests.index');
 		Route::get('/worker-skill-tests/create', [HrWorkerSkillTestController::class, 'create'])->name('worker-skill-tests.create');
 		Route::post('/worker-skill-tests', [HrWorkerSkillTestController::class, 'store'])->name('worker-skill-tests.store');
@@ -186,6 +186,9 @@ Route::middleware($route['middleware'] ?? ['web'])
 		Route::put('/worker-skill-tests/{id}', [HrWorkerSkillTestController::class, 'update'])->name('worker-skill-tests.update');
 		Route::delete('/worker-skill-tests/{id}', [HrWorkerSkillTestController::class, 'destroy'])->name('worker-skill-tests.destroy');
 		Route::get('/worker-skill-tests/{id}/print', [HrWorkerSkillTestController::class, 'print'])->name('worker-skill-tests.print');
+		Route::get('/worker-skill-tests/{id}', [HrWorkerSkillTestController::class, 'show'])->whereNumber('id')->name('worker-skill-tests.show');
+		Route::post('/worker-skill-tests/{id}/approve', [HrWorkerSkillTestController::class, 'approve'])->name('worker-skill-tests.approve');
+		Route::post('/worker-skill-tests/{id}/reject', [HrWorkerSkillTestController::class, 'reject'])->name('worker-skill-tests.reject');
 
 		// Floor Lines (Block / Line)
 		Route::get('/masters/floor-lines', [HrFloorLineController::class, 'index'])->name('floor-lines.index');

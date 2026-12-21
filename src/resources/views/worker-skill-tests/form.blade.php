@@ -33,7 +33,7 @@
 <div class="flex-grow-1">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h4 class="mb-0">{{ $t->exists ? 'Edit' : 'New' }} Worker Skill Test
-            @if($t->exists)<small class="text-muted">— {{ $t->report_no }} · <span class="badge {{ $t->isDraft() ? 'badge-secondary' : 'badge-primary' }}">{{ $t->status_label }}</span></small>@endif
+            @if($t->exists)<small class="text-muted">— {{ $t->report_no }} · <span class="badge {{ $t->status_badge }}">{{ $t->status_label }}</span></small>@endif
         </h4>
         <div>
             @if($t->exists)
@@ -45,6 +45,9 @@
         </div>
     </div>
 
+    @if($t->status === 'rejected')
+        <div class="alert alert-danger py-2"><strong>Rejected by {{ \ME\Hr\Models\HrWorkerSkillTest::STEPS[$t->rejected_step][0] ?? '' }}:</strong> {{ $t->reject_reason }} — fix and Submit again.</div>
+    @endif
     @if($errors->any())
         <div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $err)<li>{{ $err }}</li>@endforeach</ul></div>
     @endif
@@ -90,6 +93,14 @@
                             <option value="">— Select —</option>
                             @foreach($sections as $s)<option value="{{ $s->id }}" data-dept="{{ $s->department_id }}" @selected((string) old('section_id', $t->section_id) === (string) $s->id)>{{ $s->name }}</option>@endforeach
                         </select>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <label class="form-label mb-1">Designation</label>
+                        <select name="designation_id" id="wstDesig" class="form-control form-control-sm">
+                            <option value="">— Select —</option>
+                            @foreach($designations as $d)<option value="{{ $d->id }}" data-dept="{{ $d->department_id }}" @selected((string) old('designation_id', $t->designation_id) === (string) $d->id)>{{ $d->name }}</option>@endforeach
+                        </select>
+                        <div class="wst-hint">The employee is added with this after the final approval.</div>
                     </div>
                     <div class="col-md-3 mb-2">
                         <label class="form-label mb-1">Interview Date <span class="text-danger">*</span></label>
@@ -156,12 +167,8 @@
         </div>
 
         <div class="text-right mb-4">
-            @if(! $t->exists || $t->isDraft())
-                <button type="submit" name="action" value="draft" class="btn btn-sm ui-act ui-act-save" formnovalidate><i class="fa-solid fa-floppy-disk"></i> Save Draft</button>
-                <button type="submit" name="action" value="submit" class="btn btn-sm btn-primary" onclick="return confirm('Submit this skill test?');"><i class="fa-solid fa-paper-plane"></i> Submit</button>
-            @else
-                <button type="submit" name="action" value="draft" class="btn btn-sm ui-act ui-act-save"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button>
-            @endif
+            <button type="submit" name="action" value="draft" class="btn btn-sm ui-act ui-act-save" formnovalidate><i class="fa-solid fa-floppy-disk"></i> Save Draft</button>
+            <button type="submit" name="action" value="submit" class="btn btn-sm btn-primary" onclick="return confirm('Submit this skill test for approval (I.E & Planning first)?');"><i class="fa-solid fa-paper-plane"></i> Submit</button>
         </div>
     </form>
 
@@ -199,14 +206,18 @@
     body.addEventListener('input', function (e) { const tr = e.target.closest('tr[data-row]'); if (tr) calcRow(tr); });
     body.querySelectorAll('tr[data-row]').forEach(calcRow);
 
-    // Section list follows the department.
+    // Section and designation lists follow the department.
     const dept = document.getElementById('wstDept'), sec = document.getElementById('wstSection');
+    const desig = document.getElementById('wstDesig');
     function filterSections() {
-        Array.from(sec.options).forEach(function (o) {
-            if (!o.value) return;
-            const show = !dept.value || o.dataset.dept === dept.value;
-            o.hidden = !show;
-            if (!show && o.selected) sec.value = '';
+        [sec, desig].forEach(function (sel) {
+            Array.from(sel.options).forEach(function (o) {
+                if (!o.value) return;
+                // A designation with no department fits every department.
+                const show = !dept.value || !o.dataset.dept || o.dataset.dept === dept.value;
+                o.hidden = !show;
+                if (!show && o.selected) sel.value = '';
+            });
         });
     }
     dept.addEventListener('change', filterSections);

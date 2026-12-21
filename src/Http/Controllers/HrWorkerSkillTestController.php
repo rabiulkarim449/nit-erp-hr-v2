@@ -13,12 +13,17 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use ME\Hr\Models\HrDepartment;
+use ME\Hr\Models\HrDesignation;
+use ME\Hr\Models\HrEmployeeSalaryInfo;
 use ME\Hr\Models\HrSection;
 use ME\Hr\Models\HrWorkerSkillTest as Test;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Interview → Worker Skill Test Report: list (search by name, contact, date, department),
- * form (Save Draft / Submit), print in the paper layout. Approval steps come later.
+ * form (Save Draft / Submit), view with the approval steps (Approve / Reject),
+ * print / PDF in the paper layout. The General Manager's approval locks the report
+ * and makes the employee (Employee page rules: manpower check, designation salary).
  */
 class HrWorkerSkillTestController extends Controller
 {
@@ -70,17 +75,37 @@ class HrWorkerSkillTestController extends Controller
         return $this->afterSave($test);
     }
 
+    public function show(int $id): View
+    {
+        $this->authorize(self::PERM . '.view');
+        $test = Test::with(['department:id,name', 'section:id,name', 'designation:id,name', 'employee:id,employee_id,name', 'rejecter:id,name'])->findOrFail($id);
+        $step = $test->currentStep();
+
+        return view('hr::worker-skill-tests.show', [
+            'test' => $test,
+            'step' => $step,
+            'canAct' => $step && auth()->user()?->can(self::PERM . '.approve_' . $step),
+            'suggestedId' => $step === 'gm' ? Test::suggestEmployeeId($test->department_id) : null,
+            'designations' => $step === 'gm' ? $this->designations() : collect(),
+        ]);
+    }
+
     public function edit(int $id): View|RedirectResponse
     {
         $this->authorize(self::PERM . '.edit');
+        $test = Test::findOrFail($id);
+        if (! $test->isEditable()) {
+            return redirect()->route('hr-center.worker-skill-tests.show', $id)->with('error', 'This report is in approval or approved — it can no longer be edited.');
+        }
 
-        return view('hr::worker-skill-tests.form', $this->formData(Test::findOrFail($id)));
+        return view('hr::worker-skill-tests.form', $this->formData($test));
     }
 
     public function update(Request $request, int $id): RedirectResponse
     {
         $this->authorize(self::PERM . '.edit');
         $test = Test::findOrFail($id);
+        abort_unless($test->isEditable(), 403, 'This report is in approval or approved — it can no longer be edited.');
         $test->update($this->validated($request, $test));
 
         return $this->afterSave($test);
@@ -90,33 +115,114 @@ class HrWorkerSkillTestController extends Controller
     {
         $this->authorize(self::PERM . '.delete');
         $test = Test::findOrFail($id);
-        abort_unless($test->isDraft(), 403, 'Only a draft can be deleted.');
+        abort_unless($test->isEditable(), 403, 'Only a draft or rejected report can be deleted.');
         $test->delete();
 
         return redirect()->route('hr-center.worker-skill-tests.index')->with('success', "Skill test {$test->report_no} deleted.");
     }
 
-    public function print(int $id): View
+    /** Approve the step that is waiting now. The General Manager's approval makes the employee. */
+    public function approve(Request $request, int $id): RedirectResponse
+    {
+        $test = Test::findOrFail($id);
+        $step = $test->currentStep();
+        abort_unless($step, 403, 'This report is not waiting for approval.');
+        $this->authorize(self::PERM . '.approve_' . $step);
+        [$label, , $next] = Test::STEPS[$step];
+
+        if ($step !== 'gm') {
+            $test->update([$step . '_by' => $request->user()->id, $step . '_at' => now(), 'status' => $next]);
+
+            return redirect()->route('hr-center.worker-skill-tests.show', $id)->with('success', "{$test->report_no}: approved by {$label}.");
+        }
+
+        $data = $request->validate([
+            'employee_id' => ['required', 'string', 'max:100', Rule::unique('hr_employees', 'employee_id')],
+            'joining_date' => ['required', 'date'],
+            'designation_id' => ['required', Rule::exists('hr_designations', 'id')],
+        ], ['employee_id.unique' => 'This Employee ID is already used — pick another.'], ['employee_id' => 'Employee ID', 'designation_id' => 'designation']);
+
+        try {
+            $employee = DB::transaction(function () use ($test, $data, $request) {
+                $employee = app(HrEmployeeController::class)->createEmployee([
+                    'name' => $test->applicant_name,
+                    'employee_id' => $data['employee_id'],
+                    'joining_date' => $data['joining_date'],
+                    'department_id' => $test->department_id,
+                    'section_id' => $test->section_id,
+                    'designation_id' => (int) $data['designation_id'],
+                    'mobile' => $test->contact_number,
+                    'status' => 'active',
+                ]);
+                // The salary agreed in the test (designation salary stays when none was given).
+                if ($test->salary !== null) {
+                    $info = $employee->salaryInfo()->first() ?: new HrEmployeeSalaryInfo(['employee_id' => $employee->id]);
+                    $info->employee_id = $employee->id;
+                    $info->gross_salary = $test->salary;
+                    $info->save();
+                }
+                $test->update([
+                    'gm_by' => $request->user()->id, 'gm_at' => now(), 'status' => 'approved',
+                    'designation_id' => (int) $data['designation_id'], 'joining_date' => $data['joining_date'],
+                    'hr_employee_id' => $employee->id, 'employee_code' => $employee->employee_id,
+                ]);
+
+                return $employee;
+            });
+        } catch (HttpException $e) {   // e.g. the designation's approved manpower is full
+            throw ValidationException::withMessages(['designation_id' => $e->getMessage()]);
+        }
+
+        return redirect()->route('hr-center.worker-skill-tests.show', $id)
+            ->with('success', "{$test->report_no}: final approval done — employee {$employee->employee_id} ({$employee->name}) added.");
+    }
+
+    /** Reject at the waiting step: back to the report for a fix and a new Submit. */
+    public function reject(Request $request, int $id): RedirectResponse
+    {
+        $test = Test::findOrFail($id);
+        $step = $test->currentStep();
+        abort_unless($step, 403, 'This report is not waiting for approval.');
+        $this->authorize(self::PERM . '.approve_' . $step);
+        $data = $request->validate(['reject_reason' => ['required', 'string', 'max:500']], [], ['reject_reason' => 'reason']);
+
+        $test->update([
+            'status' => 'rejected', 'rejected_step' => $step, 'rejected_by' => $request->user()->id,
+            'rejected_at' => now(), 'reject_reason' => $data['reject_reason'],
+        ]);
+
+        return redirect()->route('hr-center.worker-skill-tests.show', $id)->with('success', "{$test->report_no}: rejected by " . Test::STEPS[$step][0] . '.');
+    }
+
+    public function print(Request $request, int $id): View
     {
         $this->authorize(self::PERM . '.view');
 
-        return view('hr::worker-skill-tests.print', ['test' => Test::with(['department:id,name', 'section:id,name'])->findOrFail($id)]);
+        return view('hr::worker-skill-tests.print', [
+            'test' => Test::with(['department:id,name', 'section:id,name'])->findOrFail($id),
+            'autoPrint' => $request->boolean('pdf'),
+        ]);
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
 
     private function afterSave(Test $test): RedirectResponse
     {
-        $msg = $test->isDraft()
-            ? "Skill test {$test->report_no} saved as draft."
-            : "Skill test {$test->report_no} submitted.";
+        $msg = $test->status === 'submitted'
+            ? "Skill test {$test->report_no} submitted — waiting for I.E & Planning."
+            : "Skill test {$test->report_no} saved as draft.";
 
-        return redirect()->route('hr-center.worker-skill-tests.index')->with('success', $msg);
+        return redirect()->route('hr-center.worker-skill-tests.show', $test->id)->with('success', $msg);
     }
 
     private function departments(): Collection
     {
         return HrDepartment::query()->where('status', 'active')->orderBy('name')->get(['id', 'name']);
+    }
+
+    private function designations(): Collection
+    {
+        return HrDesignation::query()->where('status', 'active')->orderBy('name')->get(['id', 'name', 'department_id']);
     }
 
     private function formData(Test $test): array
@@ -125,6 +231,7 @@ class HrWorkerSkillTestController extends Controller
             'test' => $test,
             'departments' => $this->departments(),
             'sections' => HrSection::query()->where('status', 'active')->orderBy('name')->get(['id', 'name', 'department_id']),
+            'designations' => $this->designations(),
             'processList' => $this->lookup('msfl_prod_processes'),
             'machineList' => $this->lookup('msfl_machine_types', true),
         ];
@@ -159,6 +266,7 @@ class HrWorkerSkillTestController extends Controller
             'job_experience' => ['nullable', 'string', 'max:100'],
             'department_id' => ['nullable', Rule::exists('hr_departments', 'id')],
             'section_id' => ['nullable', Rule::exists('hr_sections', 'id')],
+            'designation_id' => ['nullable', Rule::exists('hr_designations', 'id')],
             'interview_date' => ['required', 'date'],
             'joining_date' => ['nullable', 'date'],
             'overall_grade' => ['nullable', 'string', 'max:20'],
@@ -202,9 +310,19 @@ class HrWorkerSkillTestController extends Controller
             || $r['std_target'] !== null || collect($r['cycles'])->filter(fn ($c) => $c !== null)->isNotEmpty())->values();
 
         $submit = $data['action'] === 'submit';
-        if ($submit && $rows->isEmpty()) {
-            throw ValidationException::withMessages(['processes' => 'Add at least one process row before submitting (Save Draft keeps it without).']);
+        if ($submit) {
+            $missing = [];
+            if ($rows->isEmpty()) {
+                $missing['processes'] = 'Add at least one process row before submitting (Save Draft keeps it without).';
+            }
+            if (empty($data['department_id'])) {
+                $missing['department_id'] = 'Pick the department before submitting — the employee is added there after approval.';
+            }
+            if ($missing) {
+                throw ValidationException::withMessages($missing);
+            }
         }
+
         $out = [
             'applicant_name' => trim($data['applicant_name']),
             'contact_number' => $data['contact_number'] ?? null,
@@ -213,6 +331,7 @@ class HrWorkerSkillTestController extends Controller
             'job_experience' => $data['job_experience'] ?? null,
             'department_id' => $data['department_id'] ?? null,
             'section_id' => $data['section_id'] ?? null,
+            'designation_id' => $data['designation_id'] ?? null,
             'interview_date' => $data['interview_date'],
             'joining_date' => $data['joining_date'] ?? null,
             'overall_grade' => $data['overall_grade'] ?? null,
@@ -220,9 +339,14 @@ class HrWorkerSkillTestController extends Controller
             'processes' => $rows->all(),
         ];
 
-        // Save Draft keeps a submitted report submitted; Submit marks it submitted (once).
-        if ($submit && (! $test || $test->isDraft())) {
-            $out += ['status' => 'submitted', 'submitted_at' => now(), 'submitted_by' => $request->user()?->id];
+        if ($submit) {
+            // A (re)submit starts the approval again from I.E & Planning.
+            $out += ['status' => 'submitted', 'submitted_at' => now(), 'submitted_by' => $request->user()?->id,
+                'rejected_step' => null, 'rejected_by' => null, 'rejected_at' => null, 'reject_reason' => null];
+            foreach (array_keys(Test::STEPS) as $step) {
+                $out[$step . '_by'] = null;
+                $out[$step . '_at'] = null;
+            }
         } elseif (! $test) {
             $out['status'] = 'draft';
         }

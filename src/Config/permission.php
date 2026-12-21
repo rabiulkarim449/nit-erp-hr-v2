@@ -149,7 +149,8 @@ return [
         ],
         'hr_worker_skill_test' => [
             'label' => 'Interview - Worker Skill Test',
-            'permissions' => [ 'list' => 'List', 'add' => 'Create', 'edit' => 'Edit', 'view' => 'View / Print', 'delete' => 'Delete (draft only)', 'all' => 'All' ],
+            'permissions' => [ 'list' => 'List', 'add' => 'Create', 'edit' => 'Edit (draft / rejected)', 'view' => 'View / Print', 'delete' => 'Delete (draft / rejected)',
+                'approve_ie' => 'Approve: I.E & Planning', 'approve_lc' => 'Approve: Line Chief', 'approve_pm' => 'Approve: Production Manager', 'approve_gm' => 'Approve: General Manager (adds the employee)', 'all' => 'All' ],
         ],
         'hr_regular_to_weekend' => [
             'label' => 'Weekend to Regular',

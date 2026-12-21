@@ -16,6 +16,7 @@
             @endcan
         </div>
         <div class="card-body">
+            @if(session('success'))<div class="alert alert-success py-2">{{ session('success') }}</div>@endif
             <form method="GET" class="row mb-3 align-items-end">
                 <div class="col-md-3 mb-2">
                     <label class="form-label mb-1">Search</label>
@@ -63,7 +64,7 @@
                             <th class="text-center">Grade</th>
                             <th class="text-right">Salary</th>
                             <th class="text-center">Status</th>
-                            <th width="120">Action</th>
+                            <th width="140">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -78,17 +79,20 @@
                                 <td>{{ collect($t->processes)->pluck('process')->filter()->implode(', ') ?: '-' }}</td>
                                 <td class="text-center">{{ $t->overall_grade ?: '-' }}</td>
                                 <td class="text-right">{{ $t->salary !== null ? number_format((float) $t->salary) : '-' }}</td>
-                                <td class="text-center"><span class="badge {{ $t->isDraft() ? 'badge-secondary' : 'badge-primary' }}">{{ $t->status_label }}</span></td>
+                                <td class="text-center"><span class="badge {{ $t->status_badge }}">{{ $t->status_label }}</span>@if($t->employee_code)<div class="small">ID {{ $t->employee_code }}</div>@endif</td>
                                 <td class="text-center">
                                     @can('hr_worker_skill_test.view')
+                                        <a href="{{ route('hr-center.worker-skill-tests.show', $t->id) }}" class="btn-custom ui-act ui-act-view" title="View / Approve"><i class="fa-solid fa-eye"></i></a>
                                         <a href="{{ route('hr-center.worker-skill-tests.print', $t->id) }}" class="btn-custom ui-act ui-act-print" title="Print / PDF" target="_blank"><i class="fa-solid fa-print"></i></a>
                                     @endcan
-                                    @can('hr_worker_skill_test.edit')
-                                        <a href="{{ route('hr-center.worker-skill-tests.edit', $t->id) }}" class="btn-custom ui-act ui-act-edit" title="Edit"><i class="fa-solid fa-pen-to-square"></i></a>
-                                    @endcan
-                                    @if($t->isDraft())
+                                    @if($t->isEditable())
+                                        @can('hr_worker_skill_test.edit')
+                                            <a href="{{ route('hr-center.worker-skill-tests.edit', $t->id) }}" class="btn-custom ui-act ui-act-edit" title="Edit"><i class="fa-solid fa-pen-to-square"></i></a>
+                                        @endcan
+                                    @endif
+                                    @if($t->isEditable())
                                         @can('hr_worker_skill_test.delete')
-                                            <form method="POST" action="{{ route('hr-center.worker-skill-tests.destroy', $t->id) }}" style="display:inline" onsubmit="return confirm('Delete draft {{ $t->report_no }}?');">
+                                            <form method="POST" action="{{ route('hr-center.worker-skill-tests.destroy', $t->id) }}" style="display:inline" onsubmit="return confirm('Delete {{ $t->report_no }}?');">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn-custom ui-act ui-act-delete" title="Delete"><i class="fa-solid fa-trash"></i></button>
