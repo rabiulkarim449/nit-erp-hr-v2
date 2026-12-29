@@ -112,6 +112,13 @@ return [
                             'permission' => 'hr_designation',
                         ],
                         [
+                            'title'      => 'Employee ID Rules',
+                            'icon'       => 'fa-solid fa-arrow-right',
+                            'route'      => '/admin/hr-center/employee-id-rules',
+                            'icon_color' => 'text-warning',
+                            'permission' => 'hr_employee_id_rule',
+                        ],
+                        [
                             'title'      => 'Factory',
                             'icon'       => 'fa-solid fa-arrow-right',
                             'route'      => '/admin/hr-center/masters/factories',

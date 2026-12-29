@@ -163,6 +163,7 @@ class HrEmployeeController extends Controller
      
     public function store(Request $request): RedirectResponse
     {
+        $this->takeNextIdIfTaken($request);
         $payload = $request->validate([
             'name' => 'required|string|max:191',
             'bn_name' => 'nullable|string|max:191',
@@ -1758,6 +1759,23 @@ class HrEmployeeController extends Controller
         $employee->delete();
 
         return redirect()->back()->with('success', 'Employee deleted successfully.');
+    }
+
+    /**
+     * Auto Employee ID (Employee ID Rules): the ID shown in the form was taken by someone else
+     * in the meantime — take the next free one of the same rule instead of failing.
+     */
+    public function takeNextIdIfTaken(Request $request): void
+    {
+        $id = trim((string) $request->input('employee_id'));
+        if (! $request->boolean('employee_id_auto') || $id === '' || ! HrEmployee::query()->where('employee_id', $id)->exists()) {
+            return;
+        }
+        $int = fn (string $k) => $request->filled($k) ? (int) $request->input($k) : null;
+        $next = app(\ME\Hr\Services\EmployeeIdAuto::class)->next($int('employee_type'), $int('department_id'), $int('designation_id'));
+        if ($next['id'] !== null) {
+            $request->merge(['employee_id' => $next['id']]);
+        }
     }
 
     private function ensureEmployee(HrEmployee $employee): void

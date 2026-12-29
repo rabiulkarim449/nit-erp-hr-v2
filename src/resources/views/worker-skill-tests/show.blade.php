@@ -110,9 +110,18 @@
                                 <div class="font-weight-bold mb-2">Final approval — the employee is added with:</div>
                                 <div class="row">
                                     <div class="col-md-4 mb-2">
+                                        <label class="form-label mb-1">Classification</label>
+                                        <select name="employee_type" class="form-control form-control-sm">
+                                            <option value="">— Select —</option>
+                                            @foreach($classifications as $c)
+                                                <option value="{{ $c->id }}" @selected((string) old('employee_type', $workerClass) === (string) $c->id)>{{ $c->name }}</option>
+                                            @endforeach
+                                        </select>
+                                        <input type="hidden" name="department_id" value="{{ $t->department_id }}">
+                                    </div>
+                                    <div class="col-md-4 mb-2">
                                         <label class="form-label mb-1">Employee ID <span class="text-danger">*</span></label>
-                                        <input type="text" name="employee_id" class="form-control form-control-sm" maxlength="100" value="{{ old('employee_id', $suggestedId) }}" required>
-                                        <div class="small text-muted">Suggested: next free ID in {{ $t->department->name ?? 'the factory' }}.</div>
+                                        @include('hr::employees.partials.employee-id-auto', ['value' => old('employee_id', $suggestedId)])
                                     </div>
                                     <div class="col-md-4 mb-2">
                                         <label class="form-label mb-1">Date of Joining <span class="text-danger">*</span></label>

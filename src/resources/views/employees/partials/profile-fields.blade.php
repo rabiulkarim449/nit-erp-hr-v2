@@ -24,7 +24,11 @@
     @endif
     <div class="col-md-6 mb-2"><label class="mb-1">Name</label><input type="text" name="name" value="{{ old('name', $employee->name) }}" class="form-control form-control-sm" required></div>
     <div class="col-md-6 mb-2"><label class="mb-1">Name Bangla</label><input type="text" name="bn_name" value="{{ old('bn_name', $employee->bn_name) }}" class="form-control form-control-sm"></div>
+    @if(empty($employee->id))
+    <div class="col-md-6 mb-2"><label class="mb-1">Employee ID</label>@include('hr::employees.partials.employee-id-auto', ['value' => old('employee_id', $employee->employee_id)])</div>
+    @else
     <div class="col-md-6 mb-2"><label class="mb-1">Employee ID</label><input type="text" name="employee_id" value="{{ old('employee_id', $employee->employee_id) }}" class="form-control form-control-sm" required></div>
+    @endif
     <div class="col-md-6 mb-2"><label class="mb-1">Join Date</label><input type="date" name="joining_date" value="{{ old('joining_date', optional($employee->joining_date)->format('Y-m-d')) }}" class="form-control form-control-sm"></div>
     <div class="col-md-6 mb-2"><label class="mb-1">Classification</label><select name="employee_type" class="form-control form-control-sm"><option value="">Select</option>@foreach($options['classifications'] as $row)<option value="{{ $row->id }}" @selected((string) old('employee_type', $employee->employee_type) === (string) $row->id)>{{ $row->name }}</option>@endforeach</select></div>
     <div class="col-md-6 mb-2"><label class="mb-1">Department</label><select name="department_id" class="form-control form-control-sm"><option value="">Select</option>@foreach($options['departments'] as $row)<option value="{{ $row->id }}" @selected((string) old('department_id', $employee->department_id) === (string) $row->id)>{{ $row->name }}</option>@endforeach</select></div>

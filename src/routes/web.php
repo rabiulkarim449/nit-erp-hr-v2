@@ -14,6 +14,7 @@ use ME\Hr\Http\Controllers\HrDisciplinaryNoticeController;
 use ME\Hr\Http\Controllers\HrDeletedEmployeeController;
 use ME\Hr\Http\Controllers\HrSkillEvaluationController;
 use ME\Hr\Http\Controllers\HrWorkerSkillTestController;
+use ME\Hr\Http\Controllers\HrEmployeeIdRuleController;
 use ME\Hr\Http\Controllers\HrMasterController;
 use ME\Hr\Http\Controllers\HrReportController;
 use ME\Hr\Http\Controllers\ProductionRateController;
@@ -179,6 +180,12 @@ Route::middleware($route['middleware'] ?? ['web'])
 		Route::get('/skill-evaluations/{id}/print', [HrSkillEvaluationController::class, 'print'])->name('skill-evaluations.print');
 
 		// Interview → Worker Skill Test Report (applicant's practical test; Save Draft / Submit, 4-step approval, print as the paper form)
+		// Basic Info → Employee ID Rules (Auto Employee ID)
+		Route::get('/employee-id-rules', [HrEmployeeIdRuleController::class, 'index'])->name('employee-id-rules.index');
+		Route::get('/employee-id-rules/next', [HrEmployeeIdRuleController::class, 'next'])->name('employee-id-rules.next');
+		Route::post('/employee-id-rules', [HrEmployeeIdRuleController::class, 'store'])->name('employee-id-rules.store');
+		Route::put('/employee-id-rules/{id}', [HrEmployeeIdRuleController::class, 'update'])->whereNumber('id')->name('employee-id-rules.update');
+		Route::delete('/employee-id-rules/{id}', [HrEmployeeIdRuleController::class, 'destroy'])->whereNumber('id')->name('employee-id-rules.destroy');
 		Route::get('/worker-skill-tests', [HrWorkerSkillTestController::class, 'index'])->name('worker-skill-tests.index');
 		Route::get('/worker-skill-tests/create', [HrWorkerSkillTestController::class, 'create'])->name('worker-skill-tests.create');
 		Route::post('/worker-skill-tests', [HrWorkerSkillTestController::class, 'store'])->name('worker-skill-tests.store');

@@ -80,13 +80,23 @@ class HrWorkerSkillTestController extends Controller
         $this->authorize(self::PERM . '.view');
         $test = Test::with(['department:id,name', 'section:id,name', 'designation:id,name', 'employee:id,employee_id,name', 'rejecter:id,name'])->findOrFail($id);
         $step = $test->currentStep();
+        $classifications = $step === 'gm' ? DB::table('hr_classifications')->orderBy('name')->get(['id', 'name']) : collect();
+        $workerClass = $classifications->first(fn ($c) => strcasecmp(trim($c->name), 'Worker') === 0)?->id;
+        // Employee ID: the Employee ID Rules first (Worker · the test's department · designation), else the old guess.
+        $suggestedId = null;
+        if ($step === 'gm') {
+            $suggestedId = app(\ME\Hr\Services\EmployeeIdAuto::class)->next($workerClass, $test->department_id, $test->designation_id)['id']
+                ?? Test::suggestEmployeeId($test->department_id);
+        }
 
         return view('hr::worker-skill-tests.show', [
             'test' => $test,
             'step' => $step,
             'canAct' => $step && auth()->user()?->can(self::PERM . '.approve_' . $step),
-            'suggestedId' => $step === 'gm' ? Test::suggestEmployeeId($test->department_id) : null,
+            'suggestedId' => $suggestedId,
             'designations' => $step === 'gm' ? $this->designations() : collect(),
+            'classifications' => $classifications,
+            'workerClass' => $workerClass,
         ]);
     }
 
@@ -136,10 +146,13 @@ class HrWorkerSkillTestController extends Controller
             return redirect()->route('hr-center.worker-skill-tests.show', $id)->with('success', "{$test->report_no}: approved by {$label}.");
         }
 
+        $request->merge(['department_id' => $test->department_id]);
+        app(HrEmployeeController::class)->takeNextIdIfTaken($request);
         $data = $request->validate([
             'employee_id' => ['required', 'string', 'max:100', Rule::unique('hr_employees', 'employee_id')],
             'joining_date' => ['required', 'date'],
             'designation_id' => ['required', Rule::exists('hr_designations', 'id')],
+            'employee_type' => ['nullable', Rule::exists('hr_classifications', 'id')],
         ], ['employee_id.unique' => 'This Employee ID is already used — pick another.'], ['employee_id' => 'Employee ID', 'designation_id' => 'designation']);
 
         try {
@@ -148,6 +161,7 @@ class HrWorkerSkillTestController extends Controller
                     'name' => $test->applicant_name,
                     'employee_id' => $data['employee_id'],
                     'joining_date' => $data['joining_date'],
+                    'employee_type' => isset($data['employee_type']) ? (int) $data['employee_type'] : null,
                     'department_id' => $test->department_id,
                     'section_id' => $test->section_id,
                     'designation_id' => (int) $data['designation_id'],
