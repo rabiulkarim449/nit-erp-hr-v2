@@ -5,7 +5,9 @@
     $hideGeneratedNote = true;
     $t = $test;
     $rows = collect($t->processes ?? [])->values();
-    $total = max(T::PRINT_ROWS, $rows->count());
+    // The last two rows of the paper form are the Note box with the worker's signature.
+    $total = max(T::PRINT_ROWS - 2, $rows->count());
+    $noteCols = 4 + T::CYCLES + 4;
     // The paper form's heading, as the client asked ("Suhana Fashions Limited").
     $company = 'Suhana Fashions Limited.';
     $n = fn ($v, $d = 0) => $v === null || $v === '' ? '' : rtrim(rtrim(number_format((float) $v, $d, '.', ''), '0'), '.');
@@ -35,6 +37,10 @@
     .wst-main td { height: 40px; text-align: center; vertical-align: middle; }
     .wst-main td.t { text-align: left; }
     .wst-main td.big { font-size: 14px; font-weight: 700; }
+    .wst-main td.note { height: 80px; padding: 6px 8px 4px; text-align: left; vertical-align: top; font-size: 18px; }
+    .wst-main td.note .dots { display: block; border-bottom: 2px dotted #000; height: 26px; }
+    .wst-main td.note .dots + .dots { margin-left: 30px; width: 72%; }
+    .wst-main td.note .ws { float: right; width: 22%; margin-top: -18px; border-top: 1px solid #000; font-size: 13px; text-align: left; padding-top: 1px; }
     .wst-sign { display: flex; justify-content: space-between; margin-top: 30px; }
     .wst-sign > div { width: 17%; text-align: center; font-size: 13px; }
     .wst-sign .who { display: block; min-height: 32px; font-size: 11px; line-height: 1.25; padding-bottom: 2px; }
@@ -95,12 +101,17 @@
                     <td>{{ $n($r['std_target'] ?? null, 2) }}</td>
                     <td>{{ isset($r['efficiency']) && $r['efficiency'] !== null ? $n($r['efficiency'], 2) . '%' : '' }}</td>
                     @if($i === 0)
-                        <td rowspan="{{ $total }}" class="big">{{ $t->overall_grade }}</td>
-                        <td rowspan="{{ $total }}" class="big">{{ $t->salary !== null ? number_format((float) $t->salary) : '' }}</td>
+                        <td rowspan="{{ $total + 2 }}" class="big">{{ $t->overall_grade }}</td>
+                        <td rowspan="{{ $total + 2 }}" class="big">{{ $t->salary !== null ? number_format((float) $t->salary) : '' }}</td>
                     @endif
                     <td class="t">{{ $r['remarks'] ?? '' }}</td>
                 </tr>
             @endfor
+            <tr>
+                <td colspan="{{ $noteCols }}" rowspan="2" class="note"><span class="dots">Note</span><span class="dots"></span><span class="ws">Worker signature</span></td>
+                <td></td>
+            </tr>
+            <tr><td></td></tr>
         </tbody>
     </table>
 
