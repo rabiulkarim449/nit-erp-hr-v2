@@ -7,7 +7,7 @@
     $rows = collect($t->processes ?? [])->values();
     // The last two rows of the paper form are the Note box with the worker's signature.
     $total = max(T::PRINT_ROWS - 2, $rows->count());
-    $noteCols = 4 + T::CYCLES + 4;
+    $noteCols = 4 + T::CYCLES; // Avg Time … Eff% (4 columns) hold the worker's signature box
     // The paper form's heading, as the client asked ("Suhana Fashions Limited").
     $company = 'Suhana Fashions Limited.';
     $n = fn ($v, $d = 0) => $v === null || $v === '' ? '' : rtrim(rtrim(number_format((float) $v, $d, '.', ''), '0'), '.');
@@ -39,8 +39,9 @@
     .wst-main td.big { font-size: 14px; font-weight: 700; }
     .wst-main td.note { height: 80px; padding: 6px 8px 4px; text-align: left; vertical-align: top; font-size: 18px; }
     .wst-main td.note .dots { display: block; border-bottom: 2px dotted #000; height: 26px; }
-    .wst-main td.note .dots + .dots { margin-left: 30px; width: 72%; }
-    .wst-main td.note .ws { float: right; width: 22%; margin-top: -18px; border-top: 1px solid #000; font-size: 13px; text-align: left; padding-top: 1px; }
+    .wst-main td.note .dots + .dots { margin-top: 10px; }
+    .wst-main td.wsig { height: 80px; padding: 0 10px 4px; vertical-align: bottom; }
+    .wst-main td.wsig span { display: block; border-top: 1px solid #000; padding-top: 2px; font-size: 13px; }
     .wst-sign { display: flex; justify-content: space-between; margin-top: 30px; }
     .wst-sign > div { width: 17%; text-align: center; font-size: 13px; }
     .wst-sign .who { display: block; min-height: 32px; font-size: 11px; line-height: 1.25; padding-bottom: 2px; }
@@ -108,7 +109,8 @@
                 </tr>
             @endfor
             <tr>
-                <td colspan="{{ $noteCols }}" rowspan="2" class="note"><span class="dots">Note</span><span class="dots"></span><span class="ws">Worker signature</span></td>
+                <td colspan="{{ $noteCols }}" rowspan="2" class="note"><span class="dots">Note</span><span class="dots"></span></td>
+                <td colspan="4" rowspan="2" class="wsig"><span>Worker Signature</span></td>
                 <td></td>
             </tr>
             <tr><td></td></tr>
